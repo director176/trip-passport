@@ -1216,6 +1216,75 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 .bk-idx button.on{background:#e3c27a;color:#2a1c06;border-color:#e3c27a}
 .bk-idx button.nw{background:#a8231a;border-color:#a8231a;color:#fff6dc}
 #eSave{position:sticky;bottom:0;z-index:3;box-shadow:0 -12px 16px -6px var(--paper)}
+
+/* ---------- money pouch + bureau de change ---------- */
+.visa[data-cur]{cursor:pointer}
+.visa.addn{background:repeating-linear-gradient(135deg,#fffaf0 0 10px,#f6ecd6 10px 20px)!important;color:var(--ink);border:2px dashed var(--line);box-shadow:none;display:grid;place-items:center;text-align:center;font:700 14px var(--sans)}
+.visa.addn::after{display:none}
+.visa.addn b{display:block;font:700 30px/1 var(--serif);color:var(--cover)}
+.visa .fl{position:absolute;right:8px;bottom:4px;font-size:34px;opacity:.28;filter:saturate(.6)}
+.visa .rc{position:absolute;left:12px;bottom:8px;font:800 8px var(--sans);letter-spacing:.2em;opacity:.7}
+.purse{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:14px;background:#fffaf0;border:1.5px solid var(--line)}
+.purse .pt{flex:1;min-width:0}
+.purse .pt small{display:block;font:800 9px var(--sans);letter-spacing:.2em;color:var(--mute)}
+.purse .pt b{font:700 24px/1.1 var(--serif);color:var(--cover)}
+.purse .pt em{font:11px var(--type);color:var(--mute);font-style:normal}
+.purse .pt .bs{border:0;background:var(--paper2);color:var(--ink);border-radius:999px;font:800 10px var(--sans);padding:4px 9px;margin-left:4px;min-height:28px}
+.cvb{border:0;border-radius:12px;min-height:48px;padding:0 14px;background:linear-gradient(135deg,#1b2442,#2b3a6b);color:var(--gold);font:800 12px var(--sans);letter-spacing:.12em;display:flex;align-items:center;gap:8px;box-shadow:0 8px 16px -10px #000a}
+.cvb i{font-style:normal;font-size:18px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fbf6a;box-shadow:0 0 0 0 #3fbf6a88;animation:livep 1.8s infinite;vertical-align:1px;margin-right:5px}
+.dot.off{background:#b9a77e;animation:none}
+@keyframes livep{70%{box-shadow:0 0 0 7px #3fbf6a00}100%{box-shadow:0 0 0 0 #3fbf6a00}}
+.bdcw{display:block;width:100%;border:0;text-align:left;margin:4px 0 22px;padding:0;background:none;color:inherit}
+.bdcw .tk{position:relative;border-radius:16px;background:linear-gradient(135deg,#1b2442,#2b3a6b);color:#fff;padding:16px 16px 14px;overflow:hidden;box-shadow:0 14px 26px -14px #000c}
+.bdcw .tk::before{content:"";position:absolute;right:-30px;top:-30px;width:130px;height:130px;border-radius:50%;border:2px dashed #e3c27a55}
+.bdcw .k{font:800 9px var(--sans);letter-spacing:.26em;color:var(--gold)}
+.bdcw h3{font:700 24px/1.1 var(--serif);margin:4px 0 8px}
+.bdcw .bd{display:flex;gap:6px;flex-wrap:wrap}
+.bdcw .bd span{font:700 12px var(--type);background:#0006;color:#ffcf6b;border-radius:6px;padding:5px 8px;letter-spacing:.04em}
+.xsheet .xh{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.xsheet .xh .k{font:800 9px var(--sans);letter-spacing:.26em;color:var(--mute)}
+.xsheet .xh h3{font:700 26px/1 var(--serif);color:var(--cover);margin:2px 0 0}
+.xsheet .xh .bk{margin-left:auto;border:0;background:var(--paper2);border-radius:999px;min-width:44px;min-height:44px;font:700 16px var(--sans);color:var(--ink)}
+.board{position:relative;border-radius:18px;background:#14181f;color:#fff;padding:14px 14px 12px;box-shadow:inset 0 2px 0 #ffffff14,0 16px 30px -18px #000}
+.board .lbl2{font:800 9px var(--sans);letter-spacing:.24em;color:#ffffff8c;margin:0 2px 6px}
+.board .row2{display:flex;align-items:stretch;gap:8px}
+.board .cc{border:0;min-width:96px;min-height:56px;border-radius:12px;background:#232a35;color:#fff;font:800 16px var(--sans);display:flex;align-items:center;gap:6px;padding:0 10px;letter-spacing:.06em}
+.board .cc .f{font-size:22px}
+.board .cc::after{content:"▾";font-size:10px;opacity:.6;margin-left:auto}
+.board input{flex:1;min-width:0;border:0;border-radius:12px;background:#232a35;color:#ffcf6b;font:700 28px var(--type);text-align:right;padding:0 12px;min-height:56px}
+.board .out{flex:1;min-width:0;display:flex;justify-content:flex-end;gap:2px;align-items:center;overflow:hidden}
+.board .out i{font:700 26px/1 var(--type);font-style:normal;color:#ffcf6b;background:linear-gradient(#2a313d 50%,#20262f 50%);border-radius:5px;padding:9px 3px;min-width:18px;text-align:center;box-shadow:inset 0 -1px 0 #0008;animation:flap .32s ease-out both}
+.board .out i.p{min-width:8px;background:none;box-shadow:none;padding:9px 0}
+@keyframes flap{0%{transform:rotateX(90deg);opacity:.2}100%{transform:none;opacity:1}}
+.board .sw{display:block;margin:8px auto;border:0;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#2a1e08;font:700 20px var(--sans);box-shadow:0 6px 12px -6px #000}
+.board .rt2{font:12px var(--type);color:#ffffffb3;margin-top:10px;text-align:center}
+.board .rt2 b{color:#fff}
+.xsheet .held{display:flex;gap:8px;overflow-x:auto;margin:12px -2px 0;padding:2px 2px 4px;scrollbar-width:none}
+.xsheet .held button{flex:none;border:1.5px solid var(--line);background:#fffaf0;border-radius:12px;padding:6px 10px;min-height:44px;font:700 13px var(--sans);color:var(--ink);text-align:left}
+.xsheet .held button small{display:block;font:800 8px var(--sans);letter-spacing:.18em;color:var(--mute)}
+.xsheet .alsoin{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.xsheet .alsoin div{font:13px var(--type);color:var(--ink)}
+.xsheet .alsoin div span{color:var(--mute)}
+.xsheet .src{font:11px var(--type);color:var(--mute);text-align:center;margin-top:12px;line-height:1.6}
+.xsheet .src a{color:var(--cover)}
+.xsheet .src button{border:0;background:none;color:var(--cover);font:700 12px var(--sans);min-height:32px;padding:0 6px}
+.xsheet .srch{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:#fffaf0;padding:0 14px;font:16px var(--sans);color:var(--ink)}
+.xsheet .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.xsheet .cgrid button{border:1.5px solid var(--line);background:#fffaf0;border-radius:12px;min-height:52px;padding:6px 10px;display:flex;align-items:center;gap:8px;text-align:left;color:var(--ink)}
+.xsheet .cgrid button .f{font-size:24px}
+.xsheet .cgrid button b{display:block;font:800 13px var(--sans);letter-spacing:.06em}
+.xsheet .cgrid button span{display:block;font:11px var(--sans);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100px}
+.xsheet .cgrid button.on{border-color:var(--cover);background:#e8ecf7}
+.xsheet .cgh{font:800 9px var(--sans);letter-spacing:.22em;color:var(--mute);margin:14px 2px 0;grid-column:1/-1}
+.xsheet .bign{margin:4px auto 14px;max-width:320px}
+.xsheet .bign .visa{min-height:120px}
+.xsheet .cnt{display:flex;align-items:center;gap:8px;border-radius:14px;border:1.5px solid var(--line);background:#fffaf0;padding:0 14px}
+.xsheet .cnt b{font:700 24px var(--serif);color:var(--mute)}
+.xsheet .cnt input{flex:1;min-width:0;border:0;background:none;font:700 30px var(--serif);min-height:60px;color:var(--ink)}
+.xsheet .hint{font:12px var(--type);color:var(--mute);margin:8px 2px 14px}
+.fxlive{font:12px var(--type);color:var(--mute);text-align:center;margin-top:4px}
+.fxlive b{color:var(--sg)}.fxlive b.bad{color:var(--gerr,#a8231a)}
 </style>
 </head>
 <body>
@@ -1296,7 +1365,8 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
   <section class="page">
     <div class="ph"><h2>Cash in pocket</h2></div>
     <div class="visas" id="wallet"></div>
-    <div class="fine">Exchanged in − exchanged out − cash spends. Card &amp; UPI don't touch these.</div>
+    <div class="purse" id="purseBar"></div>
+    <div class="fine">Counted cash + exchanges − cash spends. Tap a note to recount.</div>
     <div class="pno">PAGE 01</div>
   </section>
   </main>
@@ -1353,6 +1423,7 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 
   <main class="view" id="v-wallet">
     <div class="vh"><span class="k">Passport · Documents</span><h2 class="gold">Wallet</h2><span class="s">Tap any line to copy</span></div>
+  <button class="bdcw" id="bdcOpen" type="button" aria-label="Open the currency converter"><div class="tk"><div class="k">BUREAU DE CHANGE · <span class="dot" id="bdcDot"></span><span id="bdcLive">LIVE RATES</span></div><h3>Convert any currency</h3><div class="bd" id="bdcBoard"></div></div></button>
   <section class="taxis" id="taxis">
       <div class="th"><b>🚕 Show the driver</b><span>Tap · show full screen</span></div>
       <div class="tgrid" id="tgrid"></div>
@@ -1404,7 +1475,7 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
     <button type="button" class="swap" id="swap" aria-label="Swap">⇅</button>
     <span class="lbl">I got</span>
     <div class="fxrow"><input id="fToAmt" inputmode="decimal" placeholder="0"><select id="fToCur"></select></div>
-    <div class="rate" id="fRate"></div>
+    <div class="rate" id="fRate"></div><div class="fxlive" id="fLive"></div>
     <div class="row">
       <div><span class="lbl">Date</span><input type="date" id="fDate"></div>
       <div><span class="lbl">Note</span><input id="fNote" placeholder="e.g. airport"></div>
@@ -1420,6 +1491,7 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 <div class="drv" id="drv"></div>
 <div class="sheet nsheet" id="nsheet"><div class="grab"></div><div id="nBody"></div></div>
 <div class="sheet csheet" id="csheet"><div class="grab"></div><div id="cBody"></div></div>
+<div class="sheet xsheet" id="xsheet" role="dialog" aria-label="Money pouch"><div class="grab"></div><div id="xBody"></div></div>
 <div id="border" class="border"></div>
 <div id="film" class="film"></div>
 <div id="pcard" class="pcard"></div>
@@ -1445,6 +1517,8 @@ const SYMS={RMB:"¥",CNY:"¥",HKD:"HK$",SGD:"S$",USD:"$",INR:"₹",EUR:"€",GBP
 const SYM=new Proxy({},{get:(t,k)=>SYMS[k]??(String(k)+" ")});
 const flagOf=iso=>typeof iso==="string"&&/^[A-Za-z]{2}$/.test(iso)?String.fromCodePoint(...[...iso.toUpperCase()].map(c=>127397+c.charCodeAt(0))):"📍";
 let PLACES=[["Travel",null,"✈️","#2a63b8"]],PC={Travel:"#2a63b8"},CURS=["INR","USD"];
+let PURSE={open:{},base:"INR"},CASH={};const XTRA=new Set();
+let LIVE_FX=null;try{const j=JSON.parse(localStorage.getItem("tp-livefx-v1")||"null");if(j&&j.r&&j.r.USD===1&&j.chk)LIVE_FX=j}catch{}
 let TRIPID=null;try{TRIPID=localStorage.getItem("tp-trip")||null}catch{}
 const TP=()=>TRIPID?`t/${TRIPID}/`:"";
 const LK=k=>k+(TRIPID?"-"+TRIPID:"");
@@ -1459,7 +1533,7 @@ function mix(c,base,t){const a=hex2(c),b=hex2(base);return"#"+a.map((v,i)=>Math.
 function buildPlaces(){const L=legsU();
   PLACES=L.map((l,i)=>[l.place,l.currency||null,flagOf(l.country),/^#[0-9a-f]{6}$/i.test(l.color||"")?l.color:PALETTE[i%PALETTE.length]]).concat([["Travel",null,"✈️","#2a63b8"]]);
   PC=Object.fromEntries(PLACES.map(p=>[p[0],p[3]]));
-  const cs=new Set(L.map(l=>l.currency).filter(Boolean));EXP.forEach(e=>e.cur&&cs.add(e.cur));FX.forEach(x=>{cs.add(x.fromCur);cs.add(x.toCur)});["USD","INR"].forEach(c=>cs.add(c));
+  const cs=new Set(L.map(l=>l.currency).filter(Boolean));EXP.forEach(e=>e.cur&&cs.add(e.cur));FX.forEach(x=>{cs.add(x.fromCur);cs.add(x.toCur)});["USD","INR"].forEach(c=>cs.add(c));Object.keys(PURSE.open).forEach(c=>cs.add(c));XTRA.forEach(c=>cs.add(c));
   CURS=[...cs].filter(c=>typeof c==="string"&&c.length<6)}
 const CATS=[["Food","🍜"],["Transport","🚕"],["Shopping","🛍️"],["Stay","🏨"],["Visa & fees","🛂"],["Fun","🎢"],["Drinks","🍹"],["Other","✨"]];
 const PAYS=["Cash","Card","UPI"];
@@ -1490,7 +1564,7 @@ let sy=0,stopT;addEventListener("scroll",()=>{const y=scrollY;$("fab").classList
 function remember(){try{localStorage.setItem(LK("tripLast"),JSON.stringify({place:st.place,cur:st.cur,cat:st.cat,pay:st.pay}))}catch{}}
 try{const L=JSON.parse(localStorage.getItem(LK("tripLast"))||"null");if(L&&typeof L.place==="string"&&typeof L.cur==="string"&&PAYS.includes(L.pay)){st.place=L.place;st.cur=L.cur;st.pay=L.pay;if(CATS.some(c=>c[0]===L.cat))st.cat=L.cat}}catch{}
 sync();
-$("scrim").onclick=()=>{closeAdd();closeC();if(typeof closeNew==="function")closeNew();closeSheet();resetE();resetF()};
+$("scrim").onclick=()=>{closeX();closeAdd();closeC();if(typeof closeNew==="function")closeNew();closeSheet();resetE();resetF()};
 
 /* ---------- form ---------- */
 let formKey="";
@@ -1522,7 +1596,11 @@ $("modeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;setMode
 function setMode(m){st.mode=m;$("modeSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   $("expForm").classList.toggle("hidden",m!=="exp");$("fxForm").classList.toggle("hidden",m!=="fx")}
 function fxRate(){const a=num($("fFromAmt").value),b=num($("fToAmt").value),fc=$("fFromCur").value,tc=$("fToCur").value;
-  $("fRate").textContent=a>0&&b>0?`1 ${tc} = ${fmt(a/b,4)} ${fc}`:""}
+  $("fRate").textContent=a>0&&b>0?`1 ${tc} = ${fmt(a/b,4)} ${fc}`:"";
+  const lr=liveRate(fc,tc),el=$("fLive");if(!el)return;
+  if(!lr||fc===tc){el.innerHTML="";return}
+  if(a>0&&b>0){const d=(b/(a*lr)-1)*100;el.innerHTML=`Live mid-market: ${money(a*lr,tc)} · <b class="${d<-3?"bad":""}">${d>=0?"+":""}${fmt(d,1)}%</b> ${d<-3?"· the counter took a cut":"vs live"}`}
+  else el.innerHTML=`Live: 1 ${esc(fc)} = ${fmtR(lr)} ${esc(tc)}`}
 ["fFromAmt","fToAmt","fFromCur","fToCur"].forEach(id=>$(id).addEventListener("input",fxRate));
 $("swap").onclick=()=>{const a=$("fFromCur").value;$("fFromCur").value=$("fToCur").value;$("fToCur").value=a;const x=$("fFromAmt").value;$("fFromAmt").value=$("fToAmt").value;$("fToAmt").value=x;fxRate()};
 
@@ -1653,6 +1731,126 @@ function renderWallet(){const sec=$("wallet2");
 $("wList").onclick=async e=>{const r=e.target.closest("[data-cp]");if(!r)return;
   try{await navigator.clipboard.writeText(r.dataset.cp);toast(r.dataset.k+" copied")}catch{toast("Copy blocked — long-press to select")}};
 $("walletChip").onclick=()=>go("wallet");
+/* ---------- money pouch: counted cash + live rates + bureau de change ---------- */
+const ccy=c=>c==="RMB"?"CNY":c;
+const CUFLAG={EUR:"🇪🇺",XAF:"🌍",XOF:"🌍",XCD:"🌎",XPF:"🌏",ANG:"🇨🇼",RMB:"🇨🇳",BTC:"🪙",XAU:"🥇",XAG:"🥈"};
+const curFlag=c=>CUFLAG[c]||(/^[A-Z]{3}$/.test(c)&&c[0]!=="X"?flagOf(c.slice(0,2)):"💱");
+let CNAME=null;try{CNAME=new Intl.DisplayNames(["en"],{type:"currency"})}catch{}
+const curName=c=>{if(c==="RMB")return"Chinese Yuan";try{const n=CNAME&&CNAME.of(c);return n&&n!==c?n:c}catch{return c}};
+const fmtR=v=>v>=10?fmt(v,2):v>=1?fmt(v,3):String(+v.toPrecision(4));
+const COMMON=["INR","USD","EUR","GBP","AED","SGD","THB","JPY","CNY","HKD","AUD","CAD","CHF","MYR","IDR","VND","KRW","LKR","NPR","MVR","SAR","QAR","TRY","ZAR","NZD","PHP","TWD","EGP"];
+function cleanOpen(o){const r={};if(o&&typeof o==="object")for(const[k,v]of Object.entries(o))if(/^[A-Z]{3,4}$/.test(k)&&typeof v==="number"&&isFinite(v))r[k]=v;return r}
+function cashFlows(){const w={};CURS.forEach(c=>w[c]=0);
+  for(const[c,v]of Object.entries(PURSE.open))w[c]=(w[c]||0)+v;
+  for(const x of FX){w[x.toCur]=(w[x.toCur]||0)+x.toAmt;w[x.fromCur]=(w[x.fromCur]||0)-x.fromAmt}
+  for(const e of EXP)if(e.pay==="Cash")w[e.cur]=(w[e.cur]||0)-e.amount;
+  return w}
+
+const liveRate=(a,b)=>{const r=LIVE_FX&&LIVE_FX.r;if(!r)return null;const x=r[ccy(a)],y=r[ccy(b)];return x>0&&y>0?y/x:null};
+function anyRate(a,b){if(a===b)return 1;const l=liveRate(a,b);if(l)return l;const R=ratesFor(FX);return R[a]&&R[b]?R[a]/R[b]:null}
+async function jget(u){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),8000);try{const r=await fetch(u,{signal:ac.signal,cache:"no-store"});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}}
+const FXSRC=[
+  async()=>{const j=await jget("https://open.er-api.com/v6/latest/USD");if(j.result!=="success"||!j.rates||!(j.rates.INR>0))throw 0;return{r:j.rates,at:(j.time_last_update_unix||0)*1000,src:"ExchangeRate-API",url:"https://www.exchangerate-api.com"}},
+  ...["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json","https://latest.currency-api.pages.dev/v1/currencies/usd.min.json"].map(u=>async()=>{const j=await jget(u);if(!j||!j.usd)throw 0;const r={};for(const[k,v]of Object.entries(j.usd))if(/^[a-z]{3}$/.test(k)&&v>0)r[k.toUpperCase()]=v;if(!(r.INR>0))throw 0;return{r,at:Date.parse(j.date+"T00:00:00Z")||0,src:"currency-api",url:"https://github.com/fawazahmed0/exchange-api"}})];
+let fxBusy=null,fxFail=0;
+function getLive(force){if(!force&&LIVE_FX&&Date.now()-LIVE_FX.chk<36e5)return Promise.resolve(LIVE_FX);
+  if(fxBusy)return fxBusy;
+  fxBusy=(async()=>{for(const f of FXSRC){try{const x=await f();x.r.USD=1;x.chk=Date.now();LIVE_FX=x;try{localStorage.setItem("tp-livefx-v1",JSON.stringify(x))}catch{}
+        if(ready.e&&ready.f)render();redrawX();renderBdc();return x}catch{}}
+      fxFail=Date.now();redrawX();renderBdc();return LIVE_FX})().finally(()=>fxBusy=null);
+  return fxBusy}
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" d ago"};
+const liveOn=()=>!!(LIVE_FX&&Date.now()-LIVE_FX.chk<6*36e5);
+function srcLine(){if(!LIVE_FX)return navigator.onLine===false||fxFail?`Can't reach the rate service · using your own exchange rates <button type="button" id="xRef" data-x="ref">↻ Retry</button>`:"Fetching live rates…";
+  const at=LIVE_FX.at?new Date(LIVE_FX.at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
+  return `${Date.now()-LIVE_FX.chk>6*36e5?"⚠ Last saved rates · ":""}Mid-market rate${at?" · published "+at:""} · checked ${ago(LIVE_FX.chk)} <button type="button" id="xRef" data-x="ref" aria-label="Refresh rates">↻ Refresh</button><br>Rates by <a href="${LIVE_FX.url}" target="_blank" rel="noopener">${LIVE_FX.src}</a>`}
+
+async function savePurse(){if(!db)return;try{await db.doc(TP()+"settings/purse").set({open:PURSE.open,base:PURSE.base})}catch{toast("Saved on phone · will sync")}}
+function renderPurse(wc,w){const el=$("purseBar");if(!el)return;
+  const held=wc.filter(c=>w[c]>0);if(!held.length){el.innerHTML=`<div class="pt"><small>MONEY POUCH</small><em>Add the cash you're carrying — any currency</em></div><button type="button" class="cvb" data-x="conv"><i>💱</i>CONVERT</button>`;return}
+  const base=PURSE.base;let tot=0,miss=0;for(const c of held){const r=anyRate(c,base);if(r==null)miss++;else tot+=w[c]*r}
+  el.innerHTML=`<div class="pt"><small><span class="dot ${liveOn()?"":"off"}"></span>ALL CASH ≈</small><b>${money(tot,base)}</b><button type="button" class="bs" data-x="base" aria-label="Change total currency">${esc(base)} ▾</button><br><em>${held.length} currenc${held.length>1?"ies":"y"}${miss?` · ${miss} without a rate`:""}</em></div><button type="button" class="cvb" data-x="conv"><i>💱</i>CONVERT</button>`}
+function renderBdc(){const b=$("bdcBoard");if(!b)return;const pairs=[];const held=Object.keys(CASH).filter(c=>CASH[c]>0&&c!=="INR");
+  const list=[...new Set([...held,...legsU().map(l=>l.currency).filter(Boolean),"USD","EUR"])].filter(c=>c!=="INR").slice(0,4);
+  for(const c of list){const r=anyRate(c,"INR");if(r)pairs.push(`<span>${esc(c)} ₹${fmtR(r)}</span>`)}
+  b.innerHTML=pairs.join("")||"<span>Tap to convert</span>";
+  $("bdcDot").className="dot "+(liveOn()?"":"off");$("bdcLive").textContent=liveOn()?"LIVE RATES":"LAST KNOWN RATES"}
+
+/* sheet */
+let XV=null,CV={a:"100",from:"USD",to:"EUR"};
+try{const c=JSON.parse(localStorage.getItem("tp-conv-v1")||"null");if(c&&/^[A-Z]{3,4}$/.test(c.from)&&/^[A-Z]{3,4}$/.test(c.to))CV={a:String(c.a||"100"),from:c.from,to:c.to}}catch{}
+function openX(v){XV=v;drawX();$("xsheet").classList.add("on");$("scrim").classList.add("on");if(v.k==="conv")getLive()}
+function closeX(){if(!$("xsheet").classList.contains("on"))return;$("xsheet").classList.remove("on");XV=null;if(!document.querySelector(".sheet.on"))$("scrim").classList.remove("on")}
+function redrawX(){if(XV&&XV.k==="conv"&&$("xsheet").classList.contains("on"))drawConvOut(true)}
+const xhead=(k,t,back)=>`<div class="xh"><div><div class="k">${k}</div><h3>${t}</h3></div>${back?`<button type="button" class="bk" data-x="back" aria-label="Back">←</button>`:`<button type="button" class="bk" data-x="close" aria-label="Close">✕</button>`}</div>`;
+function allCodes(){const s=new Set([...COMMON,...CURS]);if(LIVE_FX)Object.keys(LIVE_FX.r).forEach(c=>s.add(c));return[...s].filter(c=>/^[A-Z]{3,4}$/.test(c))}
+function drawX(){const v=XV,B=$("xBody");if(!v)return;
+  if(v.k==="pick"){const q=(v.q||"").trim().toLowerCase(),all=allCodes(),mine=[...new Set([...Object.keys(CASH).filter(c=>CASH[c]>0),...legsU().map(l=>l.currency).filter(Boolean)])];
+    const hit=c=>!q||c.toLowerCase().includes(q)||curName(c).toLowerCase().includes(q);
+    const btn=c=>`<button type="button" data-c="${esc(c)}" class="${c===v.cur?"on":""}"><span class="f">${curFlag(c)}</span><span style="max-width:none"><b>${esc(c)}</b><span>${esc(curName(c))}</span></span></button>`;
+    const top=[...new Set([...mine,...COMMON])].filter(c=>all.includes(c)&&hit(c)),rest=all.filter(c=>!top.includes(c)&&hit(c)).sort();
+    const body=`${top.length?`<div class="cgh">${q?"MATCHES":"YOURS & POPULAR"}</div>`+top.map(btn).join(""):""}${rest.length?`<div class="cgh">${q?"MORE":"ALL CURRENCIES"}</div>`+rest.map(btn).join(""):""}`||`<div class="cgh">No currency matches “${esc(v.q)}”</div>`;
+    if(v.keep&&B.querySelector(".cgrid")){B.querySelector(".cgrid").innerHTML=body;return}
+    B.innerHTML=xhead(v.title||"Pick a currency",v.sub||"Any currency",!!v.back)+`<input class="srch" id="xQ" placeholder="Search — dollar, EUR, baht…" autocomplete="off" value="${esc(v.q||"")}"><div class="cgrid">${body}</div>`;return}
+  if(v.k==="count"){const c=v.cur,now=CASH[c]||0,inP=PURSE.open[c]!=null||now!==0;
+    B.innerHTML=xhead(inP?"RECOUNT":"ADD CASH",`${curFlag(c)} ${esc(curName(c))}`,!!v.back)+
+      `<div class="bign"><div class="visa" style="background:${noteBg(c)}"><span class="sy">${SYM[c]}</span><span class="fl">${curFlag(c)}</span><div class="c">${esc(c)}</div><div class="v" id="xNv">${money(inP?now:0,c)}</div><div class="s" id="xNs"></div></div></div>
+      <div class="cnt"><b>${esc(SYM[c].trim()||c)}</b><input id="xAmt" inputmode="decimal" placeholder="0" value="${inP&&now>0?+now.toFixed(2):""}" aria-label="How much ${esc(c)} you have"></div>
+      <div class="hint">${inP?"Type exactly what's in your pouch now. Future cash spends and exchanges keep it up to date.":"How much do you have in hand? Cash spends and exchanges will update it from here."}</div>
+      <button class="btn" type="button" data-x="saveCount">${inP?"That's what I have":"Add to pouch"}</button>
+      ${PURSE.open[c]!=null?`<button class="btn ghost" type="button" data-x="rmCount" style="margin-top:8px">Remove counted ${esc(c)}</button>`:""}`;
+    const upd=()=>{const n=num($("xAmt").value),r=anyRate(c,PURSE.base);$("xNv").textContent=money(n>0?n:0,c);$("xNs").textContent=n>0&&r&&c!==PURSE.base?"≈ "+money(n*r,PURSE.base):""};
+    $("xAmt").oninput=upd;upd();setTimeout(()=>$("xAmt")?.focus(),350);return}
+  if(v.k==="conv"){const held=Object.keys(CASH).filter(c=>CASH[c]>0);
+    B.innerHTML=xhead("BUREAU DE CHANGE","Convert",false)+
+      `<div class="board"><div class="lbl2">YOU HAVE</div><div class="row2"><button type="button" class="cc" data-x="pf" aria-label="From currency"><span class="f">${curFlag(CV.from)}</span>${esc(CV.from)}</button><input id="xA" inputmode="decimal" value="${esc(CV.a)}" aria-label="Amount in ${esc(CV.from)}"></div>
+      <button type="button" class="sw" data-x="swap" aria-label="Swap currencies">⇅</button>
+      <div class="lbl2">YOU GET</div><div class="row2"><button type="button" class="cc" data-x="pt" aria-label="To currency"><span class="f">${curFlag(CV.to)}</span>${esc(CV.to)}</button><div class="out" id="xOut" aria-live="polite"></div></div>
+      <div class="rt2" id="xRt"></div></div>
+      ${held.length?`<div class="held">${held.map(c=>`<button type="button" data-h="${esc(c)}"><small>IN POUCH</small>${esc(money(CASH[c],c))}</button>`).join("")}</div>`:""}
+      <div class="alsoin" id="xAlso"></div>
+      ${TRIPID?`<button class="btn" type="button" data-x="doSwap" style="margin-top:14px">Swap this in my pouch →</button>`:""}
+      <div class="src" id="xSrc"></div>`;
+    $("xA").oninput=()=>{CV.a=$("xA").value;drawConvOut()};drawConvOut(true)}}
+function drawConvOut(full){const a=num(CV.a),r=anyRate(CV.from,CV.to),o=$("xOut");if(!o)return;
+  try{localStorage.setItem("tp-conv-v1",JSON.stringify(CV))}catch{}
+  const v=a>0&&r?a*r:null,txt=v==null?(r?"0":"—"):money(v,CV.to).replace(/^\s+/,"");
+  if(o.dataset.t!==txt){o.dataset.t=txt;o.innerHTML=[...txt].map((ch,i)=>`<i class="${/[\d]/.test(ch)?"":"p"}" style="animation-delay:${i*18}ms">${esc(ch)}</i>`).join("")}
+  $("xRt").innerHTML=r?`1 ${esc(CV.from)} = <b>${fmtR(r)}</b> ${esc(CV.to)} &nbsp;·&nbsp; 1 ${esc(CV.to)} = ${fmtR(1/r)} ${esc(CV.from)}${liveRate(CV.from,CV.to)?"":" <br>(your own exchange rate — no live rate yet)"}`:`No rate for ${esc(CV.from)} → ${esc(CV.to)} yet${navigator.onLine===false?" — you're offline":""}`;
+  const also=[...new Set([...Object.keys(CASH).filter(c=>CASH[c]>0),...legsU().map(l=>l.currency).filter(Boolean),"INR","USD","EUR","GBP","AED"])].filter(c=>c!==CV.from&&c!==CV.to).slice(0,6);
+  $("xAlso").innerHTML=a>0?also.map(c=>{const q=anyRate(CV.from,c);return q?`<div><span>${curFlag(c)} ${esc(c)}</span> ${esc(money(a*q,c))}</div>`:""}).join(""):"";
+  if(full)$("xSrc").innerHTML=srcLine()}
+$("xBody").addEventListener("input",e=>{if(e.target.id==="xQ"&&XV&&XV.k==="pick"){XV.q=e.target.value;XV.keep=1;drawX();XV.keep=0}});
+$("xBody").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="xAmt"){e.preventDefault();$("xBody").querySelector('[data-x="saveCount"]')?.click()}});
+$("xBody").onclick=async e=>{const t=e.target.closest("[data-x],[data-c],[data-h]");if(!t)return;
+  if(t.dataset.x==="ref"){t.textContent="…";await getLive(true);if(!LIVE_FX||Date.now()-LIVE_FX.chk>6e4)toast("Couldn't reach the rate service");return}
+  if(t.dataset.c){const c=t.dataset.c,v=XV;if(v&&v.on)v.on(c);return}
+  if(t.dataset.h){CV.from=t.dataset.h;CV.a=String(+CASH[t.dataset.h].toFixed(2));if(CV.to===CV.from)CV.to=CV.from==="INR"?"USD":"INR";drawX();return}
+  const x=t.dataset.x;
+  if(x==="close"){closeX();return}
+  if(x==="back"){const b=XV.back;XV=b;drawX();return}
+  if(x==="swap"){[CV.from,CV.to]=[CV.to,CV.from];drawX();return}
+  if(x==="pf"||x==="pt"){const back=XV,key=x==="pf"?"from":"to";XV={k:"pick",title:key==="from"?"You have":"You get",cur:CV[key],back,on:c=>{const o=key==="from"?"to":"from";if(CV[o]===c)CV[o]=CV[key];CV[key]=c;XV=back;drawX()}};drawX();return}
+  if(x==="saveCount"){const c=XV.cur,n=num($("xAmt").value);if(!(n>=0)){$("xAmt").focus();return}
+    const base=cashFlows();const others=(base[c]||0)-(PURSE.open[c]||0);PURSE.open={...PURSE.open,[c]:Math.round((n-others)*100)/100};
+    thud();closeX();if(ready.e&&ready.f)render();toast(`${money(n,c)} in your pouch`);await savePurse();return}
+  if(x==="rmCount"){const c=XV.cur,o={...PURSE.open};delete o[c];PURSE.open=o;closeX();if(ready.e&&ready.f)render();toast(`${c} count removed`);await savePurse();return}
+  if(x==="doSwap"){const a=num(CV.a),r=anyRate(CV.from,CV.to);if(!(a>0)||!r){$("xA").focus();return}
+    if((CASH[CV.from]||0)<a-0.005){toast(`Pouch has ${money(Math.max(0,CASH[CV.from]||0),CV.from)} — recount first if that's wrong`);return}
+    XTRA.add(CV.from);XTRA.add(CV.to);buildPlaces();setupForm();closeX();
+    resetE();resetF();setMode("fx");$("fFromCur").value=CV.from;$("fToCur").value=CV.to;$("fFromAmt").value=String(a);$("fToAmt").value=String(Math.round(a*r*100)/100);$("fNote").value="";fxRate();openSheet();
+    toast("Edit “I got” to what the counter actually gave");return}};
+function pickAdd(){XV={k:"pick",title:"Add cash",sub:"Which currency?",on:c=>{XV={k:"count",cur:c,back:{k:"pick",title:"Add cash",sub:"Which currency?",on:XV.on}};drawX()}};drawX();$("xsheet").classList.add("on");$("scrim").classList.add("on")}
+$("wallet").addEventListener("click",e=>{if(e.target.closest("#addCash")){pickAdd();return}const n=e.target.closest("[data-cur]");if(n)openX({k:"count",cur:n.dataset.cur})});
+$("wallet").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.dataset&&e.target.dataset.cur){e.preventDefault();openX({k:"count",cur:e.target.dataset.cur})}});
+$("purseBar").onclick=e=>{const t=e.target.closest("[data-x]");if(!t)return;
+  if(t.dataset.x==="conv"){const h=Object.keys(CASH).filter(c=>CASH[c]>0&&c!=="INR");if(h.length&&!Object.keys(CASH).includes(CV.from))CV.from=h[0];openX({k:"conv"});return}
+  if(t.dataset.x==="base"){XV={k:"pick",title:"Show total in",cur:PURSE.base,on:async c=>{PURSE.base=c;closeX();render();await savePurse()}};drawX();$("xsheet").classList.add("on");$("scrim").classList.add("on")}};
+$("bdcOpen").onclick=()=>openX({k:"conv"});
+addEventListener("online",()=>getLive(true));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")getLive()});
+setTimeout(()=>getLive(),1200);
+
 
 
 /* ---------- crew / live ---------- */
@@ -2603,7 +2801,9 @@ function onResize(){if(Math.abs(innerWidth-lastW)<4&&Math.abs(innerHeight-lastH)
 addEventListener("resize",onResize);addEventListener("orientationchange",()=>setTimeout(onResize,250));
 try{if(window.ResizeObserver){let lw=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(Math.abs(w-lw)>8){lw=w;onResize()}}).observe(document.querySelector(".wrap"))}}catch{}
 /* ---------- maths ---------- */
-function inrRates(){return ratesFor(FX)}
+function inrRates(){const own=ratesFor(FX),r=LIVE_FX&&LIVE_FX.r,out={};
+  if(r&&r.INR>0){for(const c in r){const v=r[c];if(v>0&&c!=="INR")out[c]=r.INR/v}if(out.CNY)out.RMB=out.CNY}
+  return Object.assign(out,own)}
 function ratesFor(FXL){const r={INR:1},cs=new Set();FXL.forEach(x=>{cs.add(x.toCur);cs.add(x.fromCur)});
   for(let p=0;p<5;p++)for(const c of cs){if(c==="INR")continue;let si=0,s2=0;
     for(const x of FXL)if(x.toCur===c&&r[x.fromCur]!=null){si+=x.fromAmt*r[x.fromCur];s2+=x.toAmt}
@@ -2625,11 +2825,10 @@ function render(){
   $("tNote").textContent=[...CURS.filter(c=>c!=="INR"&&R[c]&&legsU().some(l=>l.currency===c)).map(c=>`${SYM[c].trim()}1 = ₹${fmt(R[c],2)}`),unk&&`${unk} awaiting a rate`].filter(Boolean).join("  ·  ");
   $("tToday").textContent="₹"+fmt(tod);$("tFx").textContent="₹"+fmt(fxInr);
 
-  const w={};CURS.forEach(c=>w[c]=0);
-  for(const x of FX){w[x.toCur]+=x.toAmt;w[x.fromCur]-=x.fromAmt}
-  for(const e of EXP)if(e.pay==="Cash")w[e.cur]-=e.amount;
-  const wc=CURS.filter(c=>c!=="INR"&&(w[c]!==0||FX.some(x=>x.toCur===c||x.fromCur===c)));
-  $("wallet").innerHTML=wc.length?wc.map(c=>{const low=isLow(c,w[c],R);return `<div class="visa ${w[c]<0?"neg":""} ${low?"low":""}" style="background:${noteBg(c)}"><span class="sy">${SYM[c]}</span>${low?'<span class="lw">LOW</span>':""}<div class="c">${c}</div><div class="v">${money(w[c],c)}</div>${R[c]?`<div class="s">≈ ₹${fmt(w[c]*R[c])}</div>`:""}${low?`<div class="lt">${w[c]<0?"More spent than exchanged":"Running low · exchange soon"}</div>`:""}</div>`}).join(""):`<div class="blank">Stamp an exchange to fill your wallet</div>`;
+  const w=cashFlows(),OP=PURSE.open;CASH=w;
+  const wc=CURS.filter(c=>(c!=="INR"||OP.INR!=null)&&(w[c]!==0||OP[c]!=null||FX.some(x=>x.toCur===c||x.fromCur===c)));
+  $("wallet").innerHTML=wc.map(c=>{const low=c!=="INR"&&isLow(c,w[c],R);return `<div class="visa ${w[c]<0?"neg":""} ${low?"low":""}" style="background:${noteBg(c)}" data-cur="${esc(c)}" role="button" tabindex="0" aria-label="${esc(c)} ${esc(money(w[c],c))}, tap to recount"><span class="sy">${SYM[c]}</span>${low?'<span class="lw">LOW</span>':""}<span class="fl">${curFlag(c)}</span><div class="c">${c}</div><div class="v">${money(w[c],c)}</div>${R[c]&&c!=="INR"?`<div class="s">≈ ₹${fmt(w[c]*R[c])}</div>`:""}${low?`<div class="lt">${w[c]<0?"More spent than exchanged":"Running low · exchange soon"}</div>`:""}</div>`}).join("")+`<button type="button" class="visa addn" id="addCash"><span><b>＋</b>Add cash<br><small style="font:11px var(--type);color:var(--mute)">any currency</small></span></button>`;
+  renderPurse(wc,w);try{renderBdc()}catch{}
 
   const pe=Object.entries(place).sort((a,b)=>b[1]-a[1]),pt=pe.reduce((s,x)=>s+x[1],0)||1;
   $("stack").innerHTML=pe.map(([k,v])=>`<i style="width:${v/pt*100}%;background:${PC[k]||"#888"}"></i>`).join("");
@@ -2779,6 +2978,7 @@ $("copyCsv").onclick=async()=>{const R=inrRates();
   db.collection(TP()+"checks").onSnapshot(q=>{const m={};q.docs.forEach(d=>{if(d.exists){const x=d.data();m[d.id]={done:!!x.done,note:typeof x.note==="string"?x.note:""}}});CHECKS=m;if(!noteOpen)renderItin()},()=>{});
   db.doc(TP()+"settings/cards").onSnapshot(d=>{const c=d.exists?d.data().cards:null;CARDS=Array.isArray(c)?c.filter(x=>x&&x.id&&x.city&&(x.zh||x.en)):[];renderTaxis()},()=>{});
   (async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch{SAMPLE=null}})();
+  db.doc(TP()+"settings/purse").onSnapshot(d=>{const x=d.exists?d.data()||{}:{};PURSE={open:cleanOpen(x.open),base:typeof x.base==="string"&&/^[A-Z]{3,4}$/.test(x.base)?x.base:"INR"};if(ready.e&&ready.f)render();renderBdc()},()=>{});
   db.doc(TP()+"settings/wallet").onSnapshot(d=>{const c=d.exists?d.data().cards:null;WALLET=Array.isArray(c)?c.filter(x=>x&&x.title):[];renderWallet()},()=>{});
   db.collection(TP()+"exchanges").onSnapshot(s=>{RAW_F=clean(s);mergeAll();ready.f=true;flush();ok(s)},()=>{ready.f=true;bad()});
 })();
