@@ -1285,6 +1285,29 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 .xsheet .hint{font:12px var(--type);color:var(--mute);margin:8px 2px 14px}
 .fxlive{font:12px var(--type);color:var(--mute);text-align:center;margin-top:4px}
 .fxlive b{color:var(--sg)}.fxlive b.bad{color:var(--gerr,#a8231a)}
+
+/* ---------- passport as one scrolling book (no page turning) ---------- */
+.bk-desk.flow{display:block;min-height:0;padding:0 0 24px}
+.flow .bk-stage{perspective:none}
+.flow .bk{width:auto;height:auto;display:flex;flex-direction:column;gap:20px;touch-action:auto;user-select:auto;-webkit-user-select:auto}
+.flow .bk-leaf{position:relative;inset:auto;transform:none!important;visibility:visible!important;transition:none;scroll-margin-top:64px}
+.flow .bk-face{position:relative;inset:auto}
+.flow .bk-paper{display:block}
+.flow .bk-back,.flow .bk-face::after,.flow~.bk-dots,.flow .bk-dots,.flow .bk-hint{display:none}
+.flow .bk-in{position:relative;inset:auto;overflow:visible}
+.flow .bk-paper{border-radius:4px 16px 16px 4px;box-shadow:inset 12px 0 18px -10px #0000004d,-5px 0 0 -2px #e9dec5,-9px 0 0 -4px #d9cdb0,0 18px 34px -16px #000c}
+.flow .bk-leaf:first-child{width:min(100%,340px);margin:8px auto 4px}
+.flow .bk-cover{height:calc(var(--W)*.92);min-height:0;cursor:default;border-radius:6px 18px 18px 6px}
+.flow .bk-cover .c1{font-size:10px}
+.flow .bk-tap{animation:none;color:#e3c27acc}
+.flow .bk-visa{min-height:0;padding-bottom:58px}
+.flow .bk-end{min-height:0;padding:28px 0}
+.flow .bk-idx{position:sticky;top:0;z-index:6;max-width:none;margin:0 -14px 6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;
+  background:linear-gradient(#1a2547f2 75%,#1a254700);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.flow .bk-idx::-webkit-scrollbar{display:none}
+.flow .bk-idx button{flex:none;border-radius:999px;border:1px solid #e3c27a55;min-height:40px}
+.flow .bk-idx button.nw{margin-left:auto}
+@media (min-width:380px){.flow .bk-idx{justify-content:center}.flow .bk-idx button.nw{margin-left:0}}
 </style>
 </head>
 <body>
@@ -1305,7 +1328,7 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 <div class="opener" id="opener"><div class="ocover"><div class="nation gold">Republic of Wanderlust</div><div class="crest"><span class="mono2 gold" id="opMono">✦</span></div><div class="ot gold">PASSPORT</div></div></div>
 <div class="wrap">
   <main class="view" id="v-atlas">
-    <div class="bk-desk" id="bkDesk"><div class="bk-stage"><div class="bk" id="bk"></div></div><div class="bk-idx" id="bkIdx"></div><div class="bk-dots" id="bkDots"></div><div class="bk-hint" id="bkHint">Tap the cover to open</div></div>
+    <div class="bk-desk flow" id="bkDesk"><div class="bk-idx" id="bkIdx" role="tablist" aria-label="Passport contents"></div><div class="bk-stage"><div class="bk" id="bk"></div></div><div class="bk-dots" id="bkDots"></div><div class="bk-hint" id="bkHint">Tap the cover to open</div></div>
     <div class="legacy">
     <div class="atlas-hd"><div class="nation gold">Republic of Wanderlust</div><h1 class="gold">ATLAS</h1><div class="sb" id="atlasSub">Every trip, every stamp</div></div>
     <div id="bpass"></div>
@@ -2634,9 +2657,9 @@ const BKIDX=[["map","🗺","Map"],["friends","👥","Friends"],["visa","✈","Tr
 function bkIndex(){const el=$("bkIdx");if(!el||!BK.P)return;const cur=BK.P[BK.idx]?.k;
   el.innerHTML=BKIDX.filter(([k])=>BK.P.some(p=>p.k===k)).map(([k,e,l])=>`<button type="button" class="${cur===k?"on":""}" data-jump="${k}"><span>${e}</span>${l}</button>`).join("")+`<button type="button" class="nw" data-jump="new"><span>＋</span>New</button>`;
   el.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const k=b.dataset.jump;if(k==="new"){typeof openNew==="function"&&openNew();return}
-    const i=BK.P.findIndex(p=>p.k===k);if(i>=0&&i!==BK.idx){BK.idx=i;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}})}
+    const i=BK.P.findIndex(p=>p.k===k);if(BKFLOW&&i>=0){bkGo(i);return}if(i>=0&&i!==BK.idx){BK.idx=i;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}})}
 
-let BK={key:"",idx:0,leaves:[]};
+const BKFLOW=true;let BK={key:"",idx:0,leaves:[]};
 try{BK.idx=+sessionStorage.getItem("tp-bk-idx")||0}catch{}
 const BKEMB=`<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" stroke-width="2"/><circle cx="50" cy="50" r="40" stroke-width=".8"/>${[...Array(16)].map((_,i)=>{const a=i*Math.PI/8,r1=i%2?14:8,r2=i%2?36:30;return`<line x1="${(50+r1*Math.cos(a)).toFixed(1)}" y1="${(50+r1*Math.sin(a)).toFixed(1)}" x2="${(50+r2*Math.cos(a)).toFixed(1)}" y2="${(50+r2*Math.sin(a)).toFixed(1)}" stroke-width="${i%2?.8:2}"/>`}).join("")}<polygon points="50,12 55,45 88,50 55,55 50,88 45,55 12,50 45,45" fill="currentColor" stroke="none"/><circle cx="50" cy="50" r="5" fill="currentColor"/></g></svg>`;
 function bkGuil(seed){let p="";for(let k=0;k<14;k++){let d="";for(let x=0;x<=400;x+=5){const y=40+k*42+Math.sin((x+seed*13)/(22+k%5*4))*10+Math.sin((x+k*30)/57)*6;d+=(x?"L":"M")+x+","+y.toFixed(1)}p+=`<path d="${d}" fill="none" stroke="${k%2?"#c99a45":"#5b7fa8"}" stroke-width=".5" opacity=".45"/>`}return`<svg class="bk-g" viewBox="0 0 400 600" preserveAspectRatio="none">${p}</svg>`}
@@ -2685,26 +2708,33 @@ function renderBook(){const box=$("bk");if(!box||!ATLAS)return;const P=bkPages()
   if(key!==BK.key){BK.key=key;BK.P=P;
     // park the live widgets before rebuilding
     const park=$("v-atlas").querySelector(".legacy");["bpass","wrapBox","duelBox","achN","ach","office"].forEach(id=>{const el=$(id);if(el&&!park.contains(el))park.appendChild(el)});
-    box.innerHTML=P.map((pg,i)=>`<div class="bk-leaf" data-i="${i}">${pg.k==="cover"?`<div class="bk-face bk-front bk-cover"><div class="c1 bk-foil">REPUBLIC OF WANDERLUST</div><div class="bk-emb bk-foil">${BKEMB}</div><div><div class="c2 bk-foil">PASSPORT</div><div class="bk-chip"></div></div><div class="bk-tap">TAP TO OPEN</div></div>`:bkPaper(i,`<div class="bk-body" data-body="${i}">${bkInner(pg,i)}</div>`,pg.k)}<div class="bk-face bk-back">${i===0?bkGuil(99):""}</div></div>`).join("");
+    box.innerHTML=P.map((pg,i)=>`<div class="bk-leaf" data-i="${i}">${pg.k==="cover"?`<div class="bk-face bk-front bk-cover"><div class="c1 bk-foil">REPUBLIC OF WANDERLUST</div><div class="bk-emb bk-foil">${BKEMB}</div><div><div class="c2 bk-foil">PASSPORT</div><div class="bk-chip"></div></div><div class="bk-tap">▼ SCROLL YOUR PASSPORT</div></div>`:bkPaper(i,`<div class="bk-body" data-body="${i}">${bkInner(pg,i)}</div>`,pg.k)}<div class="bk-face bk-back">${i===0?bkGuil(99):""}</div></div>`).join("");
     box.querySelectorAll("[data-slot]").forEach(sl=>{const el=$(sl.dataset.slot);if(el)sl.appendChild(el)});
     BK.leaves=[...box.querySelectorAll(".bk-leaf")];bindDesk();bindInstall();$("bkDots").innerHTML=P.map(()=>"<i></i>").join("");BK.idx=Math.min(BK.idx,P.length-1);bkLayout(true)}
   else{BK.P=P;P.forEach((pg,i)=>{if(["bearer","map","visa","end","friends","mail"].includes(pg.k)){const b=box.querySelector(`[data-body="${i}"]`);if(b)b.innerHTML=bkInner(pg,i)}})}
   bkSize()}
-function bkSize(){const d=$("bkDesk");if(!d)return;const vw=Math.min(innerWidth,1100),vh=innerHeight;let W=Math.min(vw*.88,460),H=W*1.42;const maxH=vh-158;if(H>maxH){H=maxH;W=H/1.42}d.style.setProperty("--W",W+"px");d.style.setProperty("--H",H+"px")}
+function bkSize(){const d=$("bkDesk");if(!d)return;if(BKFLOW){const W=Math.max(260,Math.min(d.clientWidth||innerWidth-28,520));d.style.setProperty("--W",W+"px");d.style.setProperty("--H",W*1.18+"px");return}const vw=Math.min(innerWidth,1100),vh=innerHeight;let W=Math.min(vw*.88,460),H=W*1.42;const maxH=vh-158;if(H>maxH){H=maxH;W=H/1.42}d.style.setProperty("--W",W+"px");d.style.setProperty("--H",H+"px")}
 addEventListener("resize",()=>{bkSize()});
 function bkAngle(l,a,drag){l.classList.toggle("drag",!!drag);l.style.transform=`rotateY(${a}deg)`;const f=l.querySelector(".bk-front");f&&f.style.setProperty("--sh",Math.min(1,Math.abs(a)/120).toFixed(2))}
-function bkLayout(quiet){const L=BK.leaves,n=L.length,i0=BK.idx;bkIndex();clearTimeout(BK.ht);L.forEach((l,i)=>{bkAngle(l,i<i0?-180:0);l.style.visibility=i<i0-1||i>i0+1?"hidden":"visible";l.style.zIndex=i<i0?100+i:n-i});
+function bkLayout(quiet){if(BKFLOW){bkIndex();return}const L=BK.leaves,n=L.length,i0=BK.idx;bkIndex();clearTimeout(BK.ht);L.forEach((l,i)=>{bkAngle(l,i<i0?-180:0);l.style.visibility=i<i0-1||i>i0+1?"hidden":"visible";l.style.zIndex=i<i0?100+i:n-i});
   BK.ht=setTimeout(()=>{L.forEach((l,i)=>{if(i<BK.idx&&!l.classList.contains("drag"))l.style.visibility="hidden"})},quiet?0:760);
   $("bkDots").querySelectorAll("i").forEach((d,i)=>d.classList.toggle("on",i===i0));
   const pg=BK.P[i0];$("bkHint").textContent=i0===0?"Tap the cover to open":i0===n-1?"Swipe back to flip through":pg.k==="visa"?"Open the trip, or play it as a film":"Swipe to turn the page";
   if(pg&&pg.k==="visa"&&!quiet)bkSlam(i0);try{sessionStorage.setItem("tp-bk-idx",i0)}catch{}}
 const bkSlammed=new Set();
+addEventListener("scroll",()=>{if(!BKFLOW||CUR!=="atlas"||!BK.leaves.length)return;cancelAnimationFrame(bkSpy.r);bkSpy.r=requestAnimationFrame(bkSpy)},{passive:true});
+function bkSpy(){const bar=($("bkIdx")?.getBoundingClientRect().bottom||0)+40;let i=0;BK.leaves.forEach((l,k)=>{if(l.getBoundingClientRect().top<=bar)i=k});
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)i=BK.leaves.length-1;
+  if(i!==BK.idx){BK.idx=i;bkIndex()}
+  BK.leaves.forEach((l,k)=>{if(BK.P[k]&&BK.P[k].k==="visa"&&!bkSlammed.has(k)){const r=l.getBoundingClientRect();if(r.top<innerHeight*.7&&r.bottom>innerHeight*.3)bkSlam(k)}})}
 function bkSlam(i){if(bkSlammed.has(i))return;bkSlammed.add(i);const L=BK.leaves[i];if(!L)return;L.querySelectorAll(".bk-stamp").forEach((s,k)=>{s.style.animationDelay=(.35+k*.25)+"s";s.classList.remove("sl");void s.offsetWidth;s.classList.add("sl")});try{navigator.vibrate&&navigator.vibrate([12,240,12,240,12])}catch{}}
-function bkGo(n){n=Math.max(0,Math.min(BK.leaves.length-1,n));if(n===BK.idx)return;BK.idx=n;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}
+function bkGo(n){n=Math.max(0,Math.min(BK.leaves.length-1,n));
+  if(BKFLOW){const l=BK.leaves[n];if(!l)return;const bar=$("bkIdx").getBoundingClientRect().height;scrollTo({top:l.getBoundingClientRect().top+scrollY-bar-6,behavior:"smooth"});BK.idx=n;bkIndex();return}
+  if(n===BK.idx)return;BK.idx=n;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}
 {let sx=null,sy=0,mode=null,W0=1;const bk=$("bk");
  bk.addEventListener("pointerdown",e=>{if(e.button)return;sx=e.clientX;sy=e.clientY;mode=null;W0=bk.clientWidth});
  addEventListener("pointermove",e=>{if(sx==null||CUR!=="atlas")return;const dx=e.clientX-sx,dy=e.clientY-sy;
-   if(!mode){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)mode="turn";else if(Math.abs(dy)>10)mode="scroll";else return}
+   if(!mode){if(!BKFLOW&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)mode="turn";else if(BKFLOW&&(Math.abs(dx)>10||Math.abs(dy)>10))mode="scroll";else if(Math.abs(dy)>10)mode="scroll";else return}
    if(mode!=="turn")return;e.preventDefault();
    if(dx<0&&BK.idx<BK.leaves.length-1)bkAngle(BK.leaves[BK.idx],Math.max(-180,dx/W0*200),true);
    else if(dx>0&&BK.idx>0){const l=BK.leaves[BK.idx-1];l.style.visibility="visible";bkAngle(l,Math.min(0,-180+dx/W0*200),true)}},{passive:false});
@@ -2714,12 +2744,14 @@ function bkGo(n){n=Math.max(0,Math.min(BK.leaves.length-1,n));if(n===BK.idx)retu
    const o=t.closest("[data-open]"),f=t.closest("[data-film]"),c=t.closest("[data-iso]");
    if(f){try{localStorage.setItem("tp-film-auto",f.dataset.film)}catch{}if(f.dataset.film===TRIPID){go("today");setTimeout(()=>openFilm(),400)}else openTrip(f.dataset.film);return}
    if(o){openTrip(o.dataset.open);return}
-   if(c&&BK.P[BK.idx]&&["map","end"].includes(BK.P[BK.idx].k)){openCountry(c.dataset.iso);return}
+   const lf=t.closest(".bk-leaf"),lp=lf?BK.P[+lf.dataset.i]:BK.P[BK.idx];
+   if(c&&lp&&["map","end"].includes(lp.k)){openCountry(c.dataset.iso);return}
    if(t.closest("#bkNew")){typeof openNew==="function"&&openNew();return}
    if(t.closest("button,a,textarea,input,.stub,.bp,.wax,.duelb,.wrapb"))return;
+   if(BKFLOW){if(lf&&lf.dataset.i==="0")bkGo(1);return}
    if(BK.idx===0){bkGo(1);return}const r=bk.getBoundingClientRect();if(e.clientX>r.left+r.width*.72)bkGo(BK.idx+1);else if(e.clientX<r.left+r.width*.2)bkGo(BK.idx-1)});
  addEventListener("pointercancel",()=>{if(sx!=null){sx=null;mode=null;bkLayout(true)}});
- addEventListener("keydown",e=>{if(CUR!=="atlas"||FILM)return;if(e.key==="ArrowRight")bkGo(BK.idx+1);if(e.key==="ArrowLeft")bkGo(BK.idx-1)});}
+ addEventListener("keydown",e=>{if(CUR!=="atlas"||FILM||BKFLOW)return;if(e.key==="ArrowRight")bkGo(BK.idx+1);if(e.key==="ArrowLeft")bkGo(BK.idx-1)});}
 let atlasSel=null;
 function openTrip(id){if(id===TRIPID){go("today");return}try{localStorage.setItem("tp-trip",id)}catch{}location.hash="#today";location.reload()}
 $("shelf").onclick=e=>{const b=e.target.closest("[data-trip]");if(b)openTrip(b.dataset.trip)};
