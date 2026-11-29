@@ -6,11 +6,12 @@ Satish's personal travel app. Live at https://director176.github.io/trip-passpor
 - `index.html` — the whole app (UI + JS). `adapter.js` exposes `window.claude.use("db")` backed by Supabase, with an offline cache.
 - `config.js` — Supabase URL + **publishable** key only. Never commit a service_role/secret key or the Anthropic key.
 - `sw.js` — service worker. **Bump the cache version (`tp-vN`) on every release** or phones keep the old app.
+- Live FX: client fetches open.er-api.com (no key, daily) → jsDelivr currency-api fallback; cached in localStorage `tp-livefx-v1`. Own exchange rates always win over live.
 - `world.json` — world map, Equal Earth projection ×100 (y negated), ISO2 codes. Same `proj()` as in index.html.
 - `supabase/functions/parse-plan/index.ts` — Edge Function that reads travel plans with Claude. Uses the `ANTHROPIC_API_KEY` Supabase secret. Deployed by hand in Supabase; editing it here does not deploy it.
 
 ## Data paths (table `public.docs`)
-`trips/{tid}`, `t/{tid}/expenses|exchanges|checks/*`, `t/{tid}/settings/trip|wallet|cards|prep`, `atlas/wish`, `atlas/seals`, `settings/people`.
+`trips/{tid}`, `t/{tid}/expenses|exchanges|checks/*`, `t/{tid}/settings/trip|wallet|cards|prep|purse` (purse = counted cash `{open:{CUR:amt},base}`), `atlas/wish`, `atlas/seals`, `settings/people`.
 
 ## Rules
 - Satish uses a foldable iPhone (Duo): test folded (~466×678) and unfolded (~890×626), plus a normal phone (390×844).
