@@ -14,6 +14,7 @@
 <script src="supabase.js"></script>
 <script src="config.js"></script>
 <script src="adapter.js"></script>
+<script src="geo.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Courier+Prime:wght@400;700&family=Caveat:wght@600;700&family=Noto+Sans+SC:wght@700;900&family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
 <style>
@@ -1285,6 +1286,81 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 .xsheet .hint{font:12px var(--type);color:var(--mute);margin:8px 2px 14px}
 .fxlive{font:12px var(--type);color:var(--mute);text-align:center;margin-top:4px}
 .fxlive b{color:var(--sg)}.fxlive b.bad{color:var(--gerr,#a8231a)}
+
+/* ---------- passport as one scrolling book (no page turning) ---------- */
+.bk-desk.flow{display:block;min-height:0;padding:0 0 24px}
+.flow .bk-stage{perspective:none}
+.flow .bk{width:auto;height:auto;display:flex;flex-direction:column;gap:20px;touch-action:auto;user-select:auto;-webkit-user-select:auto}
+.flow .bk-leaf{position:relative;inset:auto;transform:none!important;visibility:visible!important;transition:none;scroll-margin-top:64px}
+.flow .bk-face{position:relative;inset:auto}
+.flow .bk-paper{display:block}
+.flow .bk-back,.flow .bk-face::after,.flow~.bk-dots,.flow .bk-dots,.flow .bk-hint{display:none}
+.flow .bk-in{position:relative;inset:auto;overflow:visible}
+.flow .bk-paper{border-radius:4px 16px 16px 4px;box-shadow:inset 12px 0 18px -10px #0000004d,-5px 0 0 -2px #e9dec5,-9px 0 0 -4px #d9cdb0,0 18px 34px -16px #000c}
+.flow .bk-leaf:first-child{width:min(100%,340px);margin:8px auto 4px}
+.flow .bk-cover{height:calc(var(--W)*.92);min-height:0;cursor:default;border-radius:6px 18px 18px 6px}
+.flow .bk-cover .c1{font-size:10px}
+.flow .bk-tap{animation:none;color:#e3c27acc}
+.flow .bk-visa{min-height:0;padding-bottom:58px}
+.flow .bk-end{min-height:0;padding:28px 0}
+.flow .bk-idx{position:sticky;top:0;z-index:6;max-width:none;margin:0 -14px 6px;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;
+  background:linear-gradient(#1a2547f2 75%,#1a254700);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.flow .bk-idx::-webkit-scrollbar{display:none}
+.flow .bk-idx button{flex:none;border-radius:999px;border:1px solid #e3c27a55;min-height:40px}
+.flow .bk-idx button.nw{margin-left:auto}
+@media (min-width:380px){.flow .bk-idx{justify-content:center}.flow .bk-idx button.nw{margin-left:0}}
+
+/* ---------- globe home ---------- */
+.gh{position:relative;margin:-18px -14px 0;padding:14px 0 calc(env(safe-area-inset-bottom,0px) + 110px);min-height:100vh;
+  background:radial-gradient(1px 1px at 12% 18%,#fff9 50%,#0000 51%),radial-gradient(1px 1px at 78% 9%,#fff8 50%,#0000 51%),radial-gradient(1.5px 1.5px at 64% 32%,#fff7 50%,#0000 51%),radial-gradient(1px 1px at 30% 44%,#fff6 50%,#0000 51%),radial-gradient(1px 1px at 88% 52%,#fff8 50%,#0000 51%),radial-gradient(1.5px 1.5px at 46% 6%,#fff8 50%,#0000 51%),radial-gradient(120% 70% at 50% 30%,#0c1630,#04060d 72%)}
+.ghh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 6px) 18px 0;max-width:560px;margin:0 auto}
+.ghh .big{font:700 clamp(46px,13vw,64px)/.9 var(--serif);color:#fff}
+.ghh .big span{font:600 16px var(--sans);color:#9fb0c8;margin-left:6px}
+.ghh p{margin:6px 0 0;color:#9fb0c8;font-size:13.5px}.ghh p b{color:#fff}
+.ghme{width:48px;height:48px;border-radius:50%;border:2px solid #e3c27a88;background:radial-gradient(circle at 30% 25%,#7a2219,#3a0d0a);color:#f3d58e;font:700 15px var(--sans);flex:none}
+.ghg{position:relative;height:max(250px,min(94vw,calc(100vh - 345px),520px));max-width:560px;margin:4px auto 0;touch-action:none;cursor:grab}
+.ghg canvas{position:absolute;inset:0;width:100%;height:100%}
+.ghg .gl{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);font-size:12px;color:#9fb0c8;background:#04060dcc;padding:4px 12px;border-radius:999px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.ghr{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 18px 12px;scrollbar-width:none;max-width:560px;margin:0 auto}
+.ghr::-webkit-scrollbar{display:none}
+.gtk{flex:0 0 min(80%,320px);scroll-snap-align:center;border:0;text-align:left;padding:0;border-radius:18px;background:#0f1626;color:#eef3fb;box-shadow:0 0 0 1px #1f2a40,0 18px 30px -20px #000;transition:transform .3s,box-shadow .3s;overflow:hidden;position:relative}
+.gtk.on{transform:translateY(-4px);box-shadow:0 0 0 1.5px var(--c),0 22px 34px -18px var(--c)}
+.gtk .bar{height:4px;background:var(--c)}
+.gtk .t{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px 10px}
+.gtk .t b{min-width:0;font:700 19px/1.15 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtk .pl{font:700 11px var(--sans);padding:5px 9px;border-radius:999px;background:#ffffff14;color:#b9c6d8;flex:none;white-space:nowrap}
+.gtk .pl.nx{background:#ff6b4a;color:#fff}.gtk .pl.now{background:#24a148;color:#fff}
+.gtk .b{display:flex;justify-content:space-between;gap:8px;padding:10px 16px 13px;border-top:1.5px dashed #ffffff1f;font-size:12.5px;color:#9fb0c8}
+.gtk .b strong{display:block;color:#eef3fb;font:700 15px var(--sans);white-space:nowrap}
+.gtk::before,.gtk::after{content:"";position:absolute;top:46px;width:16px;height:16px;border-radius:50%;background:#070b16}
+.gtk::before{left:-8px}.gtk::after{right:-8px}
+.gtk.add{background:transparent;box-shadow:inset 0 0 0 1.5px #ffffff2e;display:grid;place-items:center;min-height:108px;color:#9fb0c8;font-weight:600}
+.gtk.add::before,.gtk.add::after{display:none}.gtk.add i{display:block;font:700 30px/1 var(--sans);font-style:normal;color:#e3c27a;text-align:center}
+.ghd{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(#04060d00,#04060d 45%);z-index:12}
+.ghd .in{max-width:528px;margin:0 auto;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.ghb{width:56px;height:58px;border-radius:18px;border:0;background:#0f1626;box-shadow:0 0 0 1px #1f2a40;display:grid;place-items:center;font:600 10.5px var(--sans);color:#9fb0c8;padding:6px 0}
+.ghb svg{width:23px;height:23px;stroke:#eef3fb;fill:none;stroke-width:1.8}
+.ghgo{min-height:58px;border:0;border-radius:18px;background:linear-gradient(135deg,#ffcf6a,#f3a43a);color:#2a1700;font:700 16px var(--sans);padding:0 8px;box-shadow:0 14px 28px -12px #f3a43a99}
+.gsh .sh2{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.gsh .sh2 h2{margin:0;font:700 28px/1.05 var(--serif);color:var(--cover);text-wrap:balance}
+.gsh .x2{width:44px;height:44px;border-radius:50%;border:0;background:var(--paper2);flex:none;font-weight:700;color:var(--ink)}
+.gst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gst div{background:#fffaf0;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}.gst small{display:block;color:var(--mute);font-size:11.5px}.gst b{font:700 19px var(--serif);white-space:nowrap}
+.grt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 2px;font-weight:600}.grt i{font-style:normal;color:#c8352b}
+.gac{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.gsrch{width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:#fffaf0;padding:0 14px;font:16px var(--sans);color:var(--ink)}
+.gcl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.gcl button{border:1.5px solid var(--line);background:#fffaf0;border-radius:12px;min-height:52px;padding:6px 10px;display:flex;align-items:center;gap:8px;text-align:left;color:var(--ink);font:600 14px var(--sans)}
+.gcl button span{font-size:22px}.gcl button.v{border-color:#c99a45;background:#fbf1d8}
+.gcl h4{grid-column:1/-1;margin:8px 2px 0;font:700 11px var(--sans);letter-spacing:.14em;color:var(--mute)}
+/* passport overlay */
+.pp{position:fixed;inset:0;z-index:14;overflow-y:auto;overscroll-behavior:contain;padding:0 14px 40px;transform:translateY(102%);transition:transform .38s cubic-bezier(.2,.9,.3,1);
+  background:radial-gradient(130% 70% at 50% 0%,#24346a,#1a2547 60%,#121a35)}
+.pp.on{transform:none}
+.pp .bk-desk{max-width:520px;margin:0 auto}
+.ppx{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;border:0;background:#e3c27a;color:#2a1c06;font:700 18px var(--sans);box-shadow:0 6px 14px #0008}
+.pp .flow .bk-idx{margin:0 -14px 6px;padding-right:62px}
+@media (prefers-reduced-motion:reduce){.pp,.gtk{transition:none}}
 </style>
 </head>
 <body>
@@ -1305,7 +1381,20 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 <div class="opener" id="opener"><div class="ocover"><div class="nation gold">Republic of Wanderlust</div><div class="crest"><span class="mono2 gold" id="opMono">✦</span></div><div class="ot gold">PASSPORT</div></div></div>
 <div class="wrap">
   <main class="view" id="v-atlas">
-    <div class="bk-desk" id="bkDesk"><div class="bk-stage"><div class="bk" id="bk"></div></div><div class="bk-idx" id="bkIdx"></div><div class="bk-dots" id="bkDots"></div><div class="bk-hint" id="bkHint">Tap the cover to open</div></div>
+    <section class="gh" id="gh">
+      <header class="ghh"><div><div class="big" id="ghN">0<span>countries</span></div><p id="ghSub"></p></div><button class="ghme" id="ghMe" aria-label="Open your passport">ID</button></header>
+      <div class="ghg" id="ghG" role="img" aria-label="Your globe. Drag to spin, tap a country."><canvas id="ghC"></canvas><div class="gl" id="ghL">Drag to spin · tap a country</div></div>
+      <div class="ghr" id="ghR" aria-label="Your trips"></div>
+    </section>
+    <nav class="ghd"><div class="in">
+      <button class="ghb" id="ghPass" aria-label="Passport: friends, seals, postcards and more"><svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M8.5 16.5h7"/></svg>Passport</button>
+      <button class="ghb" id="ghMoney" aria-label="Money pouch and converter"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/></svg>Money</button>
+      <button class="ghgo" id="ghNext">Where next?</button>
+      <button class="ghb" id="ghFr" aria-label="Friends"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3.3 3.2-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.2c2.6-.3 4.6 1.2 5.5 4.3"/></svg>Friends</button>
+    </div></nav>
+    <div class="sheet gsh" id="gsheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="gBody"></div></div>
+    <div class="pp" id="pp" role="dialog" aria-label="Your passport"><button class="ppx" id="ppX" aria-label="Close passport">✕</button>
+    <div class="bk-desk flow" id="bkDesk"><div class="bk-idx" id="bkIdx" role="tablist" aria-label="Passport contents"></div><div class="bk-stage"><div class="bk" id="bk"></div></div><div class="bk-dots" id="bkDots"></div><div class="bk-hint" id="bkHint">Tap the cover to open</div></div></div>
     <div class="legacy">
     <div class="atlas-hd"><div class="nation gold">Republic of Wanderlust</div><h1 class="gold">ATLAS</h1><div class="sb" id="atlasSub">Every trip, every stamp</div></div>
     <div id="bpass"></div>
@@ -1564,7 +1653,7 @@ let sy=0,stopT;addEventListener("scroll",()=>{const y=scrollY;$("fab").classList
 function remember(){try{localStorage.setItem(LK("tripLast"),JSON.stringify({place:st.place,cur:st.cur,cat:st.cat,pay:st.pay}))}catch{}}
 try{const L=JSON.parse(localStorage.getItem(LK("tripLast"))||"null");if(L&&typeof L.place==="string"&&typeof L.cur==="string"&&PAYS.includes(L.pay)){st.place=L.place;st.cur=L.cur;st.pay=L.pay;if(CATS.some(c=>c[0]===L.cat))st.cat=L.cat}}catch{}
 sync();
-$("scrim").onclick=()=>{closeX();closeAdd();closeC();if(typeof closeNew==="function")closeNew();closeSheet();resetE();resetF()};
+$("scrim").onclick=()=>{try{gClose()}catch{}closeX();closeAdd();closeC();if(typeof closeNew==="function")closeNew();closeSheet();resetE();resetF()};
 
 /* ---------- form ---------- */
 let formKey="";
@@ -1801,6 +1890,10 @@ function drawX(){const v=XV,B=$("xBody");if(!v)return;
       ${PURSE.open[c]!=null?`<button class="btn ghost" type="button" data-x="rmCount" style="margin-top:8px">Remove counted ${esc(c)}</button>`:""}`;
     const upd=()=>{const n=num($("xAmt").value),r=anyRate(c,PURSE.base);$("xNv").textContent=money(n>0?n:0,c);$("xNs").textContent=n>0&&r&&c!==PURSE.base?"≈ "+money(n*r,PURSE.base):""};
     $("xAmt").oninput=upd;upd();setTimeout(()=>$("xAmt")?.focus(),350);return}
+  if(v.k==="purse"){const w=CASH,cs=Object.keys(w).filter(c=>w[c]>0||PURSE.open[c]!=null),base=PURSE.base;let tot=0;for(const c of cs){const r=anyRate(c,base);if(r&&w[c]>0)tot+=w[c]*r}
+    B.innerHTML=xhead("MONEY POUCH · "+esc((TRIP.name||"this trip").toUpperCase()),"Your cash",false)+
+      `<div class="purse" style="margin:0 0 12px"><div class="pt"><small><span class="dot ${liveOn()?"":"off"}"></span>ALL CASH ≈</small><b>${money(tot,base)}</b><br><em>${cs.length} currenc${cs.length===1?"y":"ies"}</em></div><button type="button" class="cvb" data-x="toConv"><i>💱</i>CONVERT</button></div>
+      <div class="visas">${cs.map(c=>`<div class="visa ${w[c]<0?"neg":""}" style="background:${noteBg(c)}" data-pc="${esc(c)}" role="button" tabindex="0"><span class="sy">${SYM[c]}</span><span class="fl">${curFlag(c)}</span><div class="c">${esc(c)}</div><div class="v">${money(w[c],c)}</div>${c!==base&&anyRate(c,base)?`<div class="s">≈ ${money(w[c]*anyRate(c,base),base)}</div>`:""}</div>`).join("")}<button type="button" class="visa addn" data-x="addCash"><span><b>＋</b>Add cash<br><small style="font:11px var(--type);color:var(--mute)">any currency</small></span></button></div>`;return}
   if(v.k==="conv"){const held=Object.keys(CASH).filter(c=>CASH[c]>0);
     B.innerHTML=xhead("BUREAU DE CHANGE","Convert",false)+
       `<div class="board"><div class="lbl2">YOU HAVE</div><div class="row2"><button type="button" class="cc" data-x="pf" aria-label="From currency"><span class="f">${curFlag(CV.from)}</span>${esc(CV.from)}</button><input id="xA" inputmode="decimal" value="${esc(CV.a)}" aria-label="Amount in ${esc(CV.from)}"></div>
@@ -1822,12 +1915,14 @@ function drawConvOut(full){const a=num(CV.a),r=anyRate(CV.from,CV.to),o=$("xOut"
   if(full)$("xSrc").innerHTML=srcLine()}
 $("xBody").addEventListener("input",e=>{if(e.target.id==="xQ"&&XV&&XV.k==="pick"){XV.q=e.target.value;XV.keep=1;drawX();XV.keep=0}});
 $("xBody").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="xAmt"){e.preventDefault();$("xBody").querySelector('[data-x="saveCount"]')?.click()}});
-$("xBody").onclick=async e=>{const t=e.target.closest("[data-x],[data-c],[data-h]");if(!t)return;
+$("xBody").onclick=async e=>{const pc=e.target.closest("[data-pc]");if(pc){XV={k:"count",cur:pc.dataset.pc,back:{k:"purse"}};drawX();return}const t=e.target.closest("[data-x],[data-c],[data-h]");if(!t)return;
   if(t.dataset.x==="ref"){t.textContent="…";await getLive(true);if(!LIVE_FX||Date.now()-LIVE_FX.chk>6e4)toast("Couldn't reach the rate service");return}
   if(t.dataset.c){const c=t.dataset.c,v=XV;if(v&&v.on)v.on(c);return}
   if(t.dataset.h){CV.from=t.dataset.h;CV.a=String(+CASH[t.dataset.h].toFixed(2));if(CV.to===CV.from)CV.to=CV.from==="INR"?"USD":"INR";drawX();return}
   const x=t.dataset.x;
   if(x==="close"){closeX();return}
+  if(x==="toConv"){XV={k:"conv",back:{k:"purse"}};drawX();getLive();return}
+  if(x==="addCash"){XV={k:"pick",title:"Add cash",sub:"Which currency?",back:{k:"purse"},on:c=>{XV={k:"count",cur:c,back:{k:"purse"}};drawX()}};drawX();return}
   if(x==="back"){const b=XV.back;XV=b;drawX();return}
   if(x==="swap"){[CV.from,CV.to]=[CV.to,CV.from];drawX();return}
   if(x==="pf"||x==="pt"){const back=XV,key=x==="pf"?"from":"to";XV={k:"pick",title:key==="from"?"You have":"You get",cur:CV[key],back,on:c=>{const o=key==="from"?"to":"from";if(CV[o]===c)CV[o]=CV[key];CV[key]=c;XV=back;drawX()}};drawX();return}
@@ -2133,7 +2228,7 @@ async function loadAtlas(){if(!db)return;
 function tripState(t){const T=today();return T<t.start?"up":t.end&&T>t.end?"done":"now"}
 function visited(iso){const b=ATLAS.byIso[iso];return b&&b.trips.some(t=>t.start&&t.start<=today())}
 let FITC=null;
-function renderAtlas(){if(!$("v-atlas"))return;const vis=Object.keys(ATLAS.byIso).filter(visited),wish=ATLAS.wish.filter(i=>!vis.includes(i));
+function renderAtlas(){if(!$("v-atlas"))return;try{ghData()}catch(e){console.error(e)}const vis=Object.keys(ATLAS.byIso).filter(visited),wish=ATLAS.wish.filter(i=>!vis.includes(i));
   /* globe */
   if(WORLD){const GE=$("globeSvg"),ar=Math.max(.6,Math.min(3.2,(GE.clientWidth||370)/(GE.clientHeight||200)));const H=Math.max(238,530/ar),W=H*ar;if(!atlasFit){const ids=[...vis,...wish,ATLAS.home];const bs=WORLD.filter(o=>ids.includes(o.iso)).map(o=>o.b);if(bs.length>1){atlasFit=1;const x0=Math.min(...bs.map(b=>b[0])),x1=Math.max(...bs.map(b=>b[2])),y0=Math.min(...bs.map(b=>b[1])),y1=Math.max(...bs.map(b=>b[3]));GZ=Math.max(1,Math.min(4,Math.min(W/((x1-x0)*1.5),H/((y1-y0)*1.6))));GC=[(x0+x1)/2,(y0+y1)/2];FITC=GC.slice()}}
     const vw=W/GZ,vh=H/GZ;const dC=GZ>1&&FITC?FITC:[5,-11];let cx=GC?GC[0]:dC[0],cy=GC?GC[1]:dC[1];cx=vw>=530?0:Math.max(-265+vw/2,Math.min(265-vw/2,cx));cy=vh>=238?-11:Math.max(-130+vh/2,Math.min(108-vh/2,cy));GC=[cx,cy];
@@ -2634,9 +2729,9 @@ const BKIDX=[["map","🗺","Map"],["friends","👥","Friends"],["visa","✈","Tr
 function bkIndex(){const el=$("bkIdx");if(!el||!BK.P)return;const cur=BK.P[BK.idx]?.k;
   el.innerHTML=BKIDX.filter(([k])=>BK.P.some(p=>p.k===k)).map(([k,e,l])=>`<button type="button" class="${cur===k?"on":""}" data-jump="${k}"><span>${e}</span>${l}</button>`).join("")+`<button type="button" class="nw" data-jump="new"><span>＋</span>New</button>`;
   el.querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const k=b.dataset.jump;if(k==="new"){typeof openNew==="function"&&openNew();return}
-    const i=BK.P.findIndex(p=>p.k===k);if(i>=0&&i!==BK.idx){BK.idx=i;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}})}
+    const i=BK.P.findIndex(p=>p.k===k);if(BKFLOW&&i>=0){bkGo(i);return}if(i>=0&&i!==BK.idx){BK.idx=i;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}})}
 
-let BK={key:"",idx:0,leaves:[]};
+const BKFLOW=true;let BK={key:"",idx:0,leaves:[]};
 try{BK.idx=+sessionStorage.getItem("tp-bk-idx")||0}catch{}
 const BKEMB=`<svg viewBox="0 0 100 100"><g fill="none" stroke="currentColor"><circle cx="50" cy="50" r="46" stroke-width="2"/><circle cx="50" cy="50" r="40" stroke-width=".8"/>${[...Array(16)].map((_,i)=>{const a=i*Math.PI/8,r1=i%2?14:8,r2=i%2?36:30;return`<line x1="${(50+r1*Math.cos(a)).toFixed(1)}" y1="${(50+r1*Math.sin(a)).toFixed(1)}" x2="${(50+r2*Math.cos(a)).toFixed(1)}" y2="${(50+r2*Math.sin(a)).toFixed(1)}" stroke-width="${i%2?.8:2}"/>`}).join("")}<polygon points="50,12 55,45 88,50 55,55 50,88 45,55 12,50 45,45" fill="currentColor" stroke="none"/><circle cx="50" cy="50" r="5" fill="currentColor"/></g></svg>`;
 function bkGuil(seed){let p="";for(let k=0;k<14;k++){let d="";for(let x=0;x<=400;x+=5){const y=40+k*42+Math.sin((x+seed*13)/(22+k%5*4))*10+Math.sin((x+k*30)/57)*6;d+=(x?"L":"M")+x+","+y.toFixed(1)}p+=`<path d="${d}" fill="none" stroke="${k%2?"#c99a45":"#5b7fa8"}" stroke-width=".5" opacity=".45"/>`}return`<svg class="bk-g" viewBox="0 0 400 600" preserveAspectRatio="none">${p}</svg>`}
@@ -2685,26 +2780,33 @@ function renderBook(){const box=$("bk");if(!box||!ATLAS)return;const P=bkPages()
   if(key!==BK.key){BK.key=key;BK.P=P;
     // park the live widgets before rebuilding
     const park=$("v-atlas").querySelector(".legacy");["bpass","wrapBox","duelBox","achN","ach","office"].forEach(id=>{const el=$(id);if(el&&!park.contains(el))park.appendChild(el)});
-    box.innerHTML=P.map((pg,i)=>`<div class="bk-leaf" data-i="${i}">${pg.k==="cover"?`<div class="bk-face bk-front bk-cover"><div class="c1 bk-foil">REPUBLIC OF WANDERLUST</div><div class="bk-emb bk-foil">${BKEMB}</div><div><div class="c2 bk-foil">PASSPORT</div><div class="bk-chip"></div></div><div class="bk-tap">TAP TO OPEN</div></div>`:bkPaper(i,`<div class="bk-body" data-body="${i}">${bkInner(pg,i)}</div>`,pg.k)}<div class="bk-face bk-back">${i===0?bkGuil(99):""}</div></div>`).join("");
+    box.innerHTML=P.map((pg,i)=>`<div class="bk-leaf" data-i="${i}">${pg.k==="cover"?`<div class="bk-face bk-front bk-cover"><div class="c1 bk-foil">REPUBLIC OF WANDERLUST</div><div class="bk-emb bk-foil">${BKEMB}</div><div><div class="c2 bk-foil">PASSPORT</div><div class="bk-chip"></div></div><div class="bk-tap">▼ SCROLL YOUR PASSPORT</div></div>`:bkPaper(i,`<div class="bk-body" data-body="${i}">${bkInner(pg,i)}</div>`,pg.k)}<div class="bk-face bk-back">${i===0?bkGuil(99):""}</div></div>`).join("");
     box.querySelectorAll("[data-slot]").forEach(sl=>{const el=$(sl.dataset.slot);if(el)sl.appendChild(el)});
     BK.leaves=[...box.querySelectorAll(".bk-leaf")];bindDesk();bindInstall();$("bkDots").innerHTML=P.map(()=>"<i></i>").join("");BK.idx=Math.min(BK.idx,P.length-1);bkLayout(true)}
   else{BK.P=P;P.forEach((pg,i)=>{if(["bearer","map","visa","end","friends","mail"].includes(pg.k)){const b=box.querySelector(`[data-body="${i}"]`);if(b)b.innerHTML=bkInner(pg,i)}})}
   bkSize()}
-function bkSize(){const d=$("bkDesk");if(!d)return;const vw=Math.min(innerWidth,1100),vh=innerHeight;let W=Math.min(vw*.88,460),H=W*1.42;const maxH=vh-158;if(H>maxH){H=maxH;W=H/1.42}d.style.setProperty("--W",W+"px");d.style.setProperty("--H",H+"px")}
+function bkSize(){const d=$("bkDesk");if(!d)return;if(BKFLOW){const W=Math.max(260,Math.min(d.clientWidth||innerWidth-28,520));d.style.setProperty("--W",W+"px");d.style.setProperty("--H",W*1.18+"px");return}const vw=Math.min(innerWidth,1100),vh=innerHeight;let W=Math.min(vw*.88,460),H=W*1.42;const maxH=vh-158;if(H>maxH){H=maxH;W=H/1.42}d.style.setProperty("--W",W+"px");d.style.setProperty("--H",H+"px")}
 addEventListener("resize",()=>{bkSize()});
 function bkAngle(l,a,drag){l.classList.toggle("drag",!!drag);l.style.transform=`rotateY(${a}deg)`;const f=l.querySelector(".bk-front");f&&f.style.setProperty("--sh",Math.min(1,Math.abs(a)/120).toFixed(2))}
-function bkLayout(quiet){const L=BK.leaves,n=L.length,i0=BK.idx;bkIndex();clearTimeout(BK.ht);L.forEach((l,i)=>{bkAngle(l,i<i0?-180:0);l.style.visibility=i<i0-1||i>i0+1?"hidden":"visible";l.style.zIndex=i<i0?100+i:n-i});
+function bkLayout(quiet){if(BKFLOW){bkIndex();return}const L=BK.leaves,n=L.length,i0=BK.idx;bkIndex();clearTimeout(BK.ht);L.forEach((l,i)=>{bkAngle(l,i<i0?-180:0);l.style.visibility=i<i0-1||i>i0+1?"hidden":"visible";l.style.zIndex=i<i0?100+i:n-i});
   BK.ht=setTimeout(()=>{L.forEach((l,i)=>{if(i<BK.idx&&!l.classList.contains("drag"))l.style.visibility="hidden"})},quiet?0:760);
   $("bkDots").querySelectorAll("i").forEach((d,i)=>d.classList.toggle("on",i===i0));
   const pg=BK.P[i0];$("bkHint").textContent=i0===0?"Tap the cover to open":i0===n-1?"Swipe back to flip through":pg.k==="visa"?"Open the trip, or play it as a film":"Swipe to turn the page";
   if(pg&&pg.k==="visa"&&!quiet)bkSlam(i0);try{sessionStorage.setItem("tp-bk-idx",i0)}catch{}}
 const bkSlammed=new Set();
+$("pp").addEventListener("scroll",()=>{if(!BKFLOW||CUR!=="atlas"||!BK.leaves.length)return;cancelAnimationFrame(bkSpy.r);bkSpy.r=requestAnimationFrame(bkSpy)},{passive:true});
+function bkSpy(){const bar=($("bkIdx")?.getBoundingClientRect().bottom||0)+40;let i=0;BK.leaves.forEach((l,k)=>{if(l.getBoundingClientRect().top<=bar)i=k});
+  {const pp=$("pp");if(pp.scrollTop+pp.clientHeight>=pp.scrollHeight-4)i=BK.leaves.length-1}
+  if(i!==BK.idx){BK.idx=i;bkIndex()}
+  BK.leaves.forEach((l,k)=>{if(BK.P[k]&&BK.P[k].k==="visa"&&!bkSlammed.has(k)){const r=l.getBoundingClientRect();if(r.top<innerHeight*.7&&r.bottom>innerHeight*.3)bkSlam(k)}})}
 function bkSlam(i){if(bkSlammed.has(i))return;bkSlammed.add(i);const L=BK.leaves[i];if(!L)return;L.querySelectorAll(".bk-stamp").forEach((s,k)=>{s.style.animationDelay=(.35+k*.25)+"s";s.classList.remove("sl");void s.offsetWidth;s.classList.add("sl")});try{navigator.vibrate&&navigator.vibrate([12,240,12,240,12])}catch{}}
-function bkGo(n){n=Math.max(0,Math.min(BK.leaves.length-1,n));if(n===BK.idx)return;BK.idx=n;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}
+function bkGo(n){n=Math.max(0,Math.min(BK.leaves.length-1,n));
+  if(BKFLOW){const l=BK.leaves[n];if(!l)return;const pp=$("pp"),bar=$("bkIdx").getBoundingClientRect().height;pp.scrollTo({top:l.getBoundingClientRect().top-pp.getBoundingClientRect().top+pp.scrollTop-bar-6,behavior:bkGo.now?"auto":"smooth"});BK.idx=n;bkIndex();return}
+  if(n===BK.idx)return;BK.idx=n;bkLayout();try{navigator.vibrate&&navigator.vibrate(8)}catch{}}
 {let sx=null,sy=0,mode=null,W0=1;const bk=$("bk");
  bk.addEventListener("pointerdown",e=>{if(e.button)return;sx=e.clientX;sy=e.clientY;mode=null;W0=bk.clientWidth});
  addEventListener("pointermove",e=>{if(sx==null||CUR!=="atlas")return;const dx=e.clientX-sx,dy=e.clientY-sy;
-   if(!mode){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)mode="turn";else if(Math.abs(dy)>10)mode="scroll";else return}
+   if(!mode){if(!BKFLOW&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2)mode="turn";else if(BKFLOW&&(Math.abs(dx)>10||Math.abs(dy)>10))mode="scroll";else if(Math.abs(dy)>10)mode="scroll";else return}
    if(mode!=="turn")return;e.preventDefault();
    if(dx<0&&BK.idx<BK.leaves.length-1)bkAngle(BK.leaves[BK.idx],Math.max(-180,dx/W0*200),true);
    else if(dx>0&&BK.idx>0){const l=BK.leaves[BK.idx-1];l.style.visibility="visible";bkAngle(l,Math.min(0,-180+dx/W0*200),true)}},{passive:false});
@@ -2714,12 +2816,114 @@ function bkGo(n){n=Math.max(0,Math.min(BK.leaves.length-1,n));if(n===BK.idx)retu
    const o=t.closest("[data-open]"),f=t.closest("[data-film]"),c=t.closest("[data-iso]");
    if(f){try{localStorage.setItem("tp-film-auto",f.dataset.film)}catch{}if(f.dataset.film===TRIPID){go("today");setTimeout(()=>openFilm(),400)}else openTrip(f.dataset.film);return}
    if(o){openTrip(o.dataset.open);return}
-   if(c&&BK.P[BK.idx]&&["map","end"].includes(BK.P[BK.idx].k)){openCountry(c.dataset.iso);return}
+   const lf=t.closest(".bk-leaf"),lp=lf?BK.P[+lf.dataset.i]:BK.P[BK.idx];
+   if(c&&lp&&["map","end"].includes(lp.k)){openCountry(c.dataset.iso);return}
    if(t.closest("#bkNew")){typeof openNew==="function"&&openNew();return}
    if(t.closest("button,a,textarea,input,.stub,.bp,.wax,.duelb,.wrapb"))return;
+   if(BKFLOW){if(lf&&lf.dataset.i==="0")bkGo(1);return}
    if(BK.idx===0){bkGo(1);return}const r=bk.getBoundingClientRect();if(e.clientX>r.left+r.width*.72)bkGo(BK.idx+1);else if(e.clientX<r.left+r.width*.2)bkGo(BK.idx-1)});
  addEventListener("pointercancel",()=>{if(sx!=null){sx=null;mode=null;bkLayout(true)}});
- addEventListener("keydown",e=>{if(CUR!=="atlas"||FILM)return;if(e.key==="ArrowRight")bkGo(BK.idx+1);if(e.key==="ArrowLeft")bkGo(BK.idx-1)});}
+ addEventListener("keydown",e=>{if(CUR!=="atlas"||FILM||BKFLOW)return;if(e.key==="ArrowRight")bkGo(BK.idx+1);if(e.key==="ArrowLeft")bkGo(BK.idx-1)});}
+
+/* ---------- globe home: your planet, tickets that turn it, passport in a pull-up ---------- */
+const GH={feat:null,by:{},rot:[-95,-14,0],zoom:1,vel:[0,0],drag:false,last:0,focus:null,anim:null,trips:[],vis:new Set(),wish:new Set(),home:"IN",homeP:null,raf:0,W:0,H:0,R:0,dpr:1};
+function ghGeo(){if(GH.feat||!WORLD||!window.d3||!d3.geoEqualEarth)return!!GH.feat;
+  const ee=d3.geoEqualEarth().scale(100).translate([0,0]),F=[];
+  for(const o of WORLD){if(!o||typeof o.d!=="string")continue;const polys=[];
+    for(const seg of o.d.split("M")){const pts=seg.replace(/Z/gi,"").split("L").map(q=>q.split(",").map(Number)).filter(q=>q.length===2&&isFinite(q[0])&&isFinite(q[1]));
+      if(pts.length<3)continue;const ring=[];let last=null;const thin=pts.length>60;
+      for(const q of pts){const ll=ee.invert(q);if(!ll||!isFinite(ll[0])||!isFinite(ll[1]))continue;if(thin&&last&&Math.abs(ll[0]-last[0])+Math.abs(ll[1]-last[1])<.25)continue;ring.push(ll);last=ll}
+      if(ring.length<3)continue;ring.push(ring[0]);let poly=[ring];if(d3.geoArea({type:"Polygon",coordinates:poly})>2*Math.PI)poly=[ring.slice().reverse()];polys.push(poly)}
+    if(polys.length)F.push({type:"Feature",id:o.iso,properties:{name:o.n},geometry:{type:"MultiPolygon",coordinates:polys}})}
+  GH.feat=F;GH.by=Object.fromEntries(F.map(f=>[f.id,f]));return true}
+const ghC=iso=>{const f=GH.by[iso];return f?d3.geoCentroid(f):null};
+const ghPt=(l)=>l&&isFinite(+l.lon)&&isFinite(+l.lat)&&l.lat!==""&&l.lon!==""?[+l.lon,+l.lat]:l&&ghC(l.country);
+function ghRoute(t){const hp=t.home&&isFinite(+t.home.lon)&&t.home.lon!==""?[+t.home.lon,+t.home.lat]:GH.homeP;const legs=[...(t.legs||[])].sort((a,b)=>String(a.from||"").localeCompare(String(b.from||"")));
+  const pts=[hp,...legs.map(ghPt),hp].filter(Boolean),out=[];for(const q of pts){const l=out[out.length-1];if(!l||d3.geoDistance(l,q)>.002)out.push(q)}return out}
+function ghData(){if(!ghGeo())return;const T=today();
+  GH.vis=new Set(Object.keys(ATLAS.byIso).filter(visited));GH.wish=new Set([...(ATLAS.wish||[]),...ATLAS.trips.filter(t=>t.start&&t.start>T).flatMap(t=>(t.legs||[]).map(l=>l.country)).filter(Boolean)]);GH.home=ATLAS.home||"IN";GH.homeP=ghC(GH.home);
+  const up=ATLAS.trips.filter(t=>t.start&&t.start>T).sort((a,b)=>a.start.localeCompare(b.start)),rest=ATLAS.trips.filter(t=>!t.start||t.start<=T);
+  GH.trips=[...up,...rest].map(t=>({t,route:ghRoute(t),st:!t.start?"plan":t.start>T?"up":t.end&&T>t.end?"done":"now"}));
+  let km=0;for(const x of GH.trips)if(x.st!=="up"&&x.st!=="plan")for(let i=1;i<x.route.length;i++)km+=d3.geoDistance(x.route[i-1],x.route[i])*6371;
+  const n=GH.vis.size,done=GH.trips.filter(x=>x.st==="done"||x.st==="now").length;
+  $("ghN").firstChild.nodeValue=String(n);$("ghN").querySelector("span").textContent=n===1?"country":"countries";
+  $("ghSub").innerHTML=`<b>${fmt(Math.round(km))}</b> km flown · <b>${done}</b> trip${done===1?"":"s"} · <b>${fmt(n/195*100,n?1:0)}%</b> of the world`;
+  try{const nm=NM().trim().split(/\s+/);$("ghMe").textContent=((nm[0]||"")[0]||"")+((nm.length>1?nm[nm.length-1]:"")[0]||"")||"ID"}catch{}
+  ghRail();ghStart()}
+function ghRail(){const T=today(),d=x=>x?new Date(x+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"2-digit"}):"";
+  $("ghR").innerHTML=GH.trips.map(({t,st})=>{const days=t.start&&t.end?dayDiff(t.start,t.end)+1:0,pill=st==="up"?`<span class="pl nx">in ${dayDiff(T,t.start)} day${dayDiff(T,t.start)===1?"":"s"}</span>`:st==="now"?`<span class="pl now">On now</span>`:st==="plan"?`<span class="pl">Planning</span>`:`<span class="pl">Landed</span>`;
+    return `<button class="gtk${GH.focus===t.id?" on":""}" data-g="${esc(t.id)}" style="--c:${esc(t.color||"#e3c27a")}"><div class="bar"></div><div class="t"><b>${esc(t.name)}</b>${pill}</div><div class="b"><span><strong>${d(t.start)||"Dates to add"}${t.end?" – "+d(t.end):""}</strong>${days?days+" days":""}</span><span style="text-align:right"><strong>${t.total?"₹"+fmt(Math.round(t.total)):"—"}</strong>${t.total?"spent":""}</span></div></button>`}).join("")+
+    `<button class="gtk add" id="ghAdd"><span><i>＋</i>New trip</span></button>`}
+function ghSize(){const b=$("ghG");if(!b)return;GH.dpr=Math.min(2,devicePixelRatio||1);GH.W=b.clientWidth;GH.H=b.clientHeight;const c=$("ghC");c.width=GH.W*GH.dpr;c.height=GH.H*GH.dpr;GH.R=Math.min(GH.W,GH.H)*.43}
+const ghVisible=p=>d3.geoDistance(p,[-GH.rot[0],-GH.rot[1]])<Math.PI/2-.02;
+function ghDraw(now){const c=$("ghC"),ctx=c.getContext("2d"),k=GH.R*GH.zoom,W=GH.W,H=GH.H;if(!W||!GH.feat)return;
+  const proj=GH.proj||(GH.proj=d3.geoOrthographic().clipAngle(90).precision(.5));proj.scale(k).translate([W/2,H/2]).rotate(GH.rot);const path=d3.geoPath(proj,ctx);
+  ctx.setTransform(GH.dpr,0,0,GH.dpr,0,0);ctx.clearRect(0,0,W,H);
+  let g=ctx.createRadialGradient(W/2,H/2,k*.9,W/2,H/2,k*1.22);g.addColorStop(0,"#5fa8ff55");g.addColorStop(1,"#5fa8ff00");ctx.fillStyle=g;ctx.beginPath();ctx.arc(W/2,H/2,k*1.22,0,7);ctx.fill();
+  g=ctx.createRadialGradient(W/2-k*.35,H/2-k*.4,k*.1,W/2,H/2,k);g.addColorStop(0,"#16305a");g.addColorStop(1,"#060d1d");ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
+  ctx.strokeStyle="#ffffff0d";ctx.lineWidth=.7;ctx.beginPath();path(GH.grat||(GH.grat=d3.geoGraticule10()));ctx.stroke();
+  const gold=ctx.createLinearGradient(W/2-k,H/2-k,W/2+k,H/2+k);gold.addColorStop(0,"#ffe08a");gold.addColorStop(1,"#d9962a");
+  for(const f of GH.feat){const v=GH.vis.has(f.id),h=f.id===GH.home,w=GH.wish.has(f.id);ctx.beginPath();path(f);
+    if(v){ctx.fillStyle=gold;ctx.shadowColor="#f3c45a";ctx.shadowBlur=16}else ctx.fillStyle=h?"#1f4a78":w?"#2b3f63":"#1a2740";ctx.fill();ctx.shadowBlur=0;
+    if(w&&!v){ctx.strokeStyle="#6fc3ffaa";ctx.lineWidth=1.2;ctx.setLineDash([3,3]);ctx.stroke();ctx.setLineDash([])}else{ctx.strokeStyle="#ffffff1c";ctx.lineWidth=.5;ctx.stroke()}}
+  g=ctx.createRadialGradient(W/2-k*.4,H/2-k*.45,k*.2,W/2,H/2,k*1.02);g.addColorStop(0,"#ffffff10");g.addColorStop(.6,"#00000000");g.addColorStop(1,"#000000aa");ctx.fillStyle=g;ctx.beginPath();path({type:"Sphere"});ctx.fill();
+  const ph=((now-GH.t0)/2600)%1;
+  for(const {t,route,st} of GH.trips){const on=!GH.focus||GH.focus===t.id,col=/^#[0-9a-f]{6}$/i.test(t.color||"")?t.color:"#ff6b4a";
+    for(let i=1;i<route.length;i++){const ip=d3.geoInterpolate(route[i-1],route[i]);ctx.setLineDash(st==="up"||st==="plan"?[6,6]:[]);ctx.strokeStyle=col+(on?"dd":"30");ctx.lineWidth=on?2.2:1.1;ctx.beginPath();path({type:"LineString",coordinates:d3.range(0,1.0001,.05).map(ip)});ctx.stroke();ctx.setLineDash([]);
+      if(on){const hp=ip((ph+i*.37)%1);if(ghVisible(hp)){const [x,y]=proj(hp);ctx.fillStyle="#fff";ctx.shadowColor=col;ctx.shadowBlur=14;ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill();ctx.shadowBlur=0}}}}
+  const pulse=(Math.sin(now/420)+1)/2,ft=GH.focus&&GH.trips.find(x=>x.t.id===GH.focus);
+  const pts=[];if(GH.homeP)pts.push([GH.homeP,"#6fc3ff",""]);
+  for(const {t,route} of GH.trips){const legs=[...(t.legs||[])].sort((a,b)=>String(a.from||"").localeCompare(String(b.from||"")));legs.forEach(l=>{const p=ghPt(l);if(p)pts.push([p,"#ffd36e",ft&&ft.t.id===t.id?(l.city||l.place||""):""])})}
+  ctx.font="600 12px "+getComputedStyle(document.body).fontFamily;const used=[];
+  for(const [p,col,lab] of pts){if(!ghVisible(p))continue;const [x,y]=proj(p);ctx.strokeStyle=col+"88";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,4+pulse*7,0,7);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,3.6,0,7);ctx.fill();
+    if(lab){let ly=y-8;while(used.some(u=>Math.abs(u[0]-x)<70&&Math.abs(u[1]-ly)<14))ly+=15;used.push([x,ly]);ctx.fillStyle="#eef3fb";ctx.shadowColor="#000";ctx.shadowBlur=6;ctx.fillText(lab,x+8,ly);ctx.shadowBlur=0}}}
+function ghTick(now){GH.raf=0;if(CUR!=="atlas"||document.hidden||$("pp").classList.contains("on"))return;
+  if(GH.anim){const a=GH.anim,p=Math.min(1,(now-a.s)/a.d),e=p<.5?4*p*p*p:1-(-2*p+2)**3/2;GH.rot=[a.a[0]+(a.b[0]-a.a[0])*e,a.a[1]+(a.b[1]-a.a[1])*e,0];GH.zoom=a.za+(a.zb-a.za)*e;if(p>=1)GH.anim=null}
+  else if(!GH.drag){if(Math.abs(GH.vel[0])+Math.abs(GH.vel[1])>.01){GH.rot[0]+=GH.vel[0];GH.rot[1]=Math.max(-70,Math.min(70,GH.rot[1]+GH.vel[1]));GH.vel=GH.vel.map(v=>v*.94)}else if(!GH.focus&&now-GH.last>3500)GH.rot[0]+=.06}
+  ghDraw(now);GH.raf=requestAnimationFrame(ghTick)}
+function ghStart(){if(!GH.t0){GH.t0=performance.now();ghSize();new ResizeObserver(ghSize).observe($("ghG"));const h=GH.homeP;if(h)GH.rot=[-h[0]-20,-Math.max(-50,Math.min(50,h[1])),0]}if(!GH.raf)GH.raf=requestAnimationFrame(ghTick)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CUR==="atlas")ghStart()});
+function ghFly(lon,lat,z){let tl=-lon;while(tl-GH.rot[0]>180)tl-=360;while(GH.rot[0]-tl>180)tl+=360;GH.anim={a:[...GH.rot],b:[tl,Math.max(-60,Math.min(60,-lat))],s:performance.now(),d:1100,za:GH.zoom,zb:z||1};ghStart()}
+function ghPick(id,scroll){const x=GH.trips.find(y=>y.t.id===id);if(!x)return;GH.focus=id;document.querySelectorAll("#ghR .gtk").forEach(el=>el.classList.toggle("on",el.dataset.g===id));
+  if(x.route.length){const c=d3.geoCentroid({type:"MultiPoint",coordinates:x.route});let span=0;x.route.forEach(p=>span=Math.max(span,d3.geoDistance(p,c)));ghFly(c[0],c[1],Math.max(1,Math.min(2.2,.9/Math.max(.2,span))))}
+  if(scroll){GH.lock=1;document.querySelector(`#ghR [data-g="${CSS.escape(id)}"]`)?.scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});setTimeout(()=>GH.lock=0,700)}}
+{const b=$("ghG");let px=0,py=0,mv=0;
+ b.addEventListener("pointerdown",e=>{GH.drag=true;mv=0;px=e.clientX;py=e.clientY;GH.vel=[0,0];GH.anim=null;try{b.setPointerCapture(e.pointerId)}catch{}GH.last=performance.now();$("ghL").style.opacity=0;ghStart()});
+ b.addEventListener("pointermove",e=>{if(!GH.drag)return;const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;mv+=Math.abs(dx)+Math.abs(dy);const s=70/(GH.R*GH.zoom||1);GH.rot[0]+=dx*s;GH.rot[1]=Math.max(-70,Math.min(70,GH.rot[1]-dy*s));GH.vel=[dx*s,-dy*s]});
+ b.addEventListener("pointerup",e=>{GH.drag=false;GH.last=performance.now();if(mv>8||!GH.proj||!GH.feat)return;GH.vel=[0,0];const r=b.getBoundingClientRect(),ll=GH.proj.invert([e.clientX-r.left,e.clientY-r.top]);if(!ll||!isFinite(ll[0]))return;
+   if(d3.geoDistance(ll,[-GH.rot[0],-GH.rot[1]])>Math.PI/2)return;
+   let f=GH.feat.find(x=>d3.geoContains(x,ll));if(!f){let bd=.03;for(const x of GH.feat){if(!GH.vis.has(x.id)&&!GH.wish.has(x.id))continue;const d=d3.geoDistance(ll,d3.geoCentroid(x));if(d<bd){bd=d;f=x}}}
+   if(!f)return;const tr=GH.trips.find(x=>(x.t.legs||[]).some(l=>l.country===f.id)&&x.st!=="plan");if(tr)ghPick(tr.t.id,true);openCountry(f.id)});
+ b.addEventListener("pointercancel",()=>{GH.drag=false});
+ b.addEventListener("dblclick",()=>{GH.anim={a:[...GH.rot],b:[...GH.rot],s:performance.now(),d:450,za:GH.zoom,zb:GH.zoom>1.3?1:1.8};ghStart()});}
+{let tm=0;$("ghR").addEventListener("scroll",()=>{if(GH.lock)return;clearTimeout(tm);tm=setTimeout(()=>{const r=$("ghR").getBoundingClientRect(),cx=r.left+r.width/2;let best=null,bd=1e9;$("ghR").querySelectorAll(".gtk[data-g]").forEach(el=>{const q=el.getBoundingClientRect(),d=Math.abs(q.left+q.width/2-cx);if(d<bd){bd=d;best=el}});if(best&&best.dataset.g!==GH.focus)ghPick(best.dataset.g)},140)},{passive:true})}
+function gOpen(h){$("gBody").innerHTML=h;$("gsheet").classList.add("on");$("scrim").classList.add("on")}
+function gClose(){if(!$("gsheet").classList.contains("on"))return;$("gsheet").classList.remove("on");if(!document.querySelector(".sheet.on"))$("scrim").classList.remove("on")}
+const gHead=t=>`<div class="sh2"><h2>${t}</h2><button class="x2" data-gx aria-label="Close">✕</button></div>`;
+function ghTrip(id){const x=GH.trips.find(y=>y.t.id===id);if(!x)return;const t=x.t,days=t.start&&t.end?dayDiff(t.start,t.end)+1:0;
+  const legs=[...(t.legs||[])].sort((a,b)=>String(a.from||"").localeCompare(String(b.from||""))),hc=(t.home&&t.home.city)||isoName(GH.home);
+  gOpen(gHead(esc(t.name))+`<div class="gst"><div><small>Spent</small><b>${t.total?"₹"+fmt(Math.round(t.total)):"—"}</b></div><div><small>Days</small><b>${days||"—"}</b></div><div><small>Stops</small><b>${legs.length}</b></div></div>
+  <div class="grt">${esc(hc)} <i>→</i> ${legs.map(l=>esc(l.city||l.place)).join(" <i>→</i> ")} <i>→</i> ${esc(hc)}</div>
+  <div class="gac"><button class="btn ghost" data-gopen="${esc(t.id)}">Open trip</button>${x.st==="up"||x.st==="plan"?`<button class="btn" data-gpass>Boarding pass</button>`:`<button class="btn" data-gfilm="${esc(t.id)}">▶ Play film</button>`}</div>`)}
+function ghWhere(q){const f=(q||"").trim().toLowerCase(),L=(GH.feat||[]).map(x=>[x.id,x.properties.name]).filter(([i,n])=>!f||n.toLowerCase().includes(f)||i.toLowerCase()===f).sort((a,b)=>a[1].localeCompare(b[1]));
+  const wish=L.filter(([i])=>GH.wish.has(i)&&!GH.vis.has(i)),rest=L.filter(([i])=>!GH.wish.has(i)||GH.vis.has(i));
+  const btn=([i,n])=>`<button data-gc="${esc(i)}" class="${GH.vis.has(i)?"v":""}"><span>${flagOf(i)}</span>${esc(n)}</button>`;
+  const html=(wish.length?`<h4>YOUR WISHLIST</h4>`+wish.map(btn).join(""):"")+(rest.length?`<h4>${f?"MATCHES":"EVERY COUNTRY · "+rest.length}</h4>`+rest.map(btn).join(""):`<h4>NO MATCH</h4>`);
+  if(q!=null&&$("gcl")){$("gcl").innerHTML=html;return}
+  gOpen(gHead("Where next?")+`<input class="gsrch" id="gq" placeholder="Search any country" autocomplete="off"><div class="gcl" id="gcl">${html}</div>`)}
+function openPP(k){const pp=$("pp");pp.classList.add("on");document.body.style.overflow="hidden";if(k){const i=BK.P?BK.P.findIndex(p=>p.k===k):-1;if(i>=0)setTimeout(()=>{bkGo.now=1;bkGo(i);bkGo.now=0},60)}else pp.scrollTop=0}
+function closePP(){$("pp").classList.remove("on");document.body.style.overflow="";ghStart()}
+$("ppX").onclick=closePP;$("ghMe").onclick=()=>openPP("bearer");$("ghPass").onclick=()=>openPP();$("ghFr").onclick=()=>openPP("friends");$("ghNext").onclick=()=>ghWhere();
+$("ghMoney").onclick=()=>{if(TRIPID&&ready.e&&ready.f)openX({k:"purse"});else openX({k:"conv"})};
+$("ghR").addEventListener("click",e=>{if(e.target.closest("#ghAdd")){typeof openNew==="function"&&openNew();return}const b=e.target.closest("[data-g]");if(!b)return;if(GH.focus===b.dataset.g)ghTrip(b.dataset.g);else ghPick(b.dataset.g,true)});
+$("gBody").addEventListener("input",e=>{if(e.target.id==="gq")ghWhere(e.target.value)});
+$("gBody").addEventListener("click",e=>{const t=e.target.closest("[data-gx],[data-gc],[data-gopen],[data-gfilm],[data-gpass]");if(!t)return;
+  if(t.dataset.gx!=null){gClose();return}
+  if(t.dataset.gc){const iso=t.dataset.gc,c=ghC(iso);gClose();if(c)ghFly(c[0],c[1],1.5);setTimeout(()=>openCountry(iso),250);return}
+  if(t.dataset.gopen){gClose();openTrip(t.dataset.gopen);return}
+  if(t.dataset.gfilm){const id=t.dataset.gfilm;gClose();try{localStorage.setItem("tp-film-auto",id)}catch{}if(id===TRIPID){go("today");setTimeout(()=>openFilm(),400)}else openTrip(id);return}
+  if(t.dataset.gpass!=null){gClose();openPP("depart")}});
+addEventListener("keydown",e=>{if(e.key==="Escape"){if($("gsheet").classList.contains("on"))gClose();else if($("pp").classList.contains("on"))closePP()}});
 let atlasSel=null;
 function openTrip(id){if(id===TRIPID){go("today");return}try{localStorage.setItem("tp-trip",id)}catch{}location.hash="#today";location.reload()}
 $("shelf").onclick=e=>{const b=e.target.closest("[data-trip]");if(b)openTrip(b.dataset.trip)};
