@@ -230,6 +230,7 @@ select.f{appearance:none;cursor:pointer}
       <div class="big" id="sTotal">₹0</div>
       <div class="sub" id="sWords"></div>
       <div class="qm" id="qMargin" hidden></div>
+      <div class="lockc" id="lockBox" hidden><b>🔒 Locked</b><span id="lockTxt"></span><button type="button" class="btn" id="bUnlock">Unlock to correct</button></div>
       <div style="margin-top:12px" class="seg" id="status" role="group" aria-label="Status">
         <button type="button" data-s="draft">Draft</button><button type="button" data-s="sent">Sent</button><button type="button" data-s="paid">Paid</button>
       </div>
@@ -240,6 +241,7 @@ select.f{appearance:none;cursor:pointer}
       <label class="sw" style="margin-top:8px"><input type="checkbox" id="incl"> Rates include GST</label>
       <label class="sw"><input type="checkbox" id="tdsOn"> Show TDS by client</label>
       <div id="tdsBox" hidden><input class="inp" id="tdsPct" inputmode="decimal" placeholder="TDS % (e.g. 2)" aria-label="TDS percent"></div>
+      <div class="advc" id="advBox" hidden><label class="sw" style="margin:0"><input type="checkbox" id="advOn"> <span id="advTxt"></span></label></div>
       <label class="sw"><input type="checkbox" id="retOn"> Client holds back retention</label>
       <div id="retBox" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input class="inp" id="retPct" inputmode="decimal" placeholder="Retention %" aria-label="Retention percent"><input class="inp" id="retBy" type="date" aria-label="Retention released by"></div>
       <button class="btn wa" id="bWa" type="button" style="margin-top:10px">Send on WhatsApp</button>
@@ -3134,11 +3136,47 @@ const CONTRACT_TERMS = (k) => isDesign(k)
   ? `As per the ${k.agreement}${k.signed ? " dated " + fmtD(k.signed) : ""}.\nPayable within 7 days of this invoice, by bank transfer or cheque in Nayash Group's name only. Cash paid to any staff member is not a payment.\nAmounts overdue by more than 15 days carry interest at 1.5% per month.`
   : `As per the ${k.agreement}${k.signed ? " dated " + fmtD(k.signed) : ""}.\nPayable within 7 days of this invoice (clause 4.2), by bank transfer or cheque in Nayash Group's name only. Cash paid to any staff member or vendor is not a payment (clause 4.3).\nAmounts overdue by more than 15 days carry interest at 1.5% per month (clause 4.4).`;
 const kMoney = (k) => { const tk = isDesign(k) ? 0 : k.area * k.rate, df = num(k.dfix) > 0 ? num(k.dfix) : k.area * k.drate; return { tk, df, dg: r2(df * 0.18), price: r2(tk + df * 1.18) }; };
+function designLine(k, st, pct) {
+  const m = kMoney(k), base = r2(m.df * pct / 100);
+  return { d: `${isDesign(k) ? "Interior design fee" : "Design fee"}, ${pct}% instalment (Stage ${st.n}: ${st.name})\n${num(k.dfix) > 0 ? `${pct}% of fixed design fee ₹${num(k.dfix).toLocaleString("en-IN")}` : `${k.area.toLocaleString("en-IN")} sq ft × ₹${k.drate}/sq ft`} = ₹${base.toLocaleString("en-IN", { minimumFractionDigits: base % 1 ? 2 : 0, maximumFractionDigits: 2 })} + 18% GST`, sac: k.sacD, q: "1", u: "", r: String(r2(base * 1.18)), g: 18, inc: true, cl: { part: "d", n: st.n, pct } };
+}
+function turnkeyLine(k, st, pct) {
+  const m = kMoney(k);
+  return { d: `Turnkey interior works, ${pct}% of turnkey value (Stage ${st.n}: ${st.name})\n${k.area.toLocaleString("en-IN")} sq ft × ₹${k.rate.toLocaleString("en-IN")}/sq ft, GST included`, sac: k.sacT, q: "1", u: "", r: String(r2(m.tk * pct / 100)), g: 18, inc: true, cl: { part: "t", n: st.n, pct } };
+}
+function voLine(k, v, h) {
+  return { d: `Variation order ${v.no}: ${v.desc}\n50% ${h === "a" ? "on signing the variation order" : "on completion of the work"}${isDesign(k) ? "" : " (clause 7.3)"}`, sac: isDesign(k) ? k.sacD : k.sacT, q: "1", u: "", r: String(r2(num(v.amount) / 2)), g: 18, inc: true, cl: { part: "vo", vo: v.id, half: h } };
+}
+function pctLine(cl, incl) { // "Stage % of contract" lines that aren't tied to a saved contract
+  const amt = r2(num(cl.cv) * num(cl.pct) / 100), r = cl.incl === !!incl ? amt : cl.incl ? r2(amt / 1.18) : r2(amt * 1.18);
+  return { d: `${cl.name || "Stage payment"}: ${num(cl.pct)}% of contract value ₹${num(cl.cv).toLocaleString("en-IN")}${cl.incl ? " (incl. GST)" : ""}`, sac: "995411", q: "1", u: "lot", r: String(r), g: 18, cl };
+}
 function stageLines(k, st) {
-  const m = kMoney(k), out = [];
-  if (st.d) out.push({ d: `${isDesign(k) ? "Interior design fee" : "Design fee"}, ${st.d}% instalment (Stage ${st.n}: ${st.name})\n${num(k.dfix) > 0 ? `${st.d}% of fixed design fee ₹${num(k.dfix).toLocaleString("en-IN")}` : `${k.area.toLocaleString("en-IN")} sq ft × ₹${k.drate}/sq ft`} = ₹${r2(m.df * st.d / 100).toLocaleString("en-IN")} + 18% GST`, sac: k.sacD, q: "1", u: "", r: String(r2(m.df * st.d / 100 * 1.18)), g: 18, inc: true });
-  if (st.t) out.push({ d: `Turnkey interior works, ${st.t}% of turnkey value (Stage ${st.n}: ${st.name})\n${k.area.toLocaleString("en-IN")} sq ft × ₹${k.rate.toLocaleString("en-IN")}/sq ft, GST included`, sac: k.sacT, q: "1", u: "", r: String(r2(m.tk * st.t / 100)), g: 18, inc: true });
+  const out = [];
+  if (st.d) out.push(designLine(k, st, st.d));
+  if (st.t) out.push(turnkeyLine(k, st, st.t));
   return out;
+}
+// lines from a contract always match the contract: words and amount are rebuilt, never typed over
+function clRegen(d) {
+  if (book[d.id] && book[d.id].status !== "draft" && d.status !== "draft" && !d.unlocked) return; // a bill that went out keeps what it said
+  const k = contracts[d.contractId];
+  d.items = d.items.map((it) => {
+    if (!it.cl && !it.free && k) { // bills made before lines remembered their source: recognise them by their wording
+      const t = String(it.d || ""); let m;
+      if ((m = t.match(/^(?:Interior design fee|Design fee), ([\d.]+)% instalment \(Stage (\d+):/))) it = { ...it, cl: { part: "d", n: +m[2], pct: +m[1] } };
+      else if ((m = t.match(/^Turnkey interior works, ([\d.]+)% of turnkey value \(Stage (\d+):/))) it = { ...it, cl: { part: "t", n: +m[2], pct: +m[1] } };
+      else if ((m = t.match(/^Variation order (VO-\d+):[\s\S]*?50% on (signing|completion)/))) { const v = (k.vos || []).find((x) => x.no === m[1]); if (v) it = { ...it, cl: { part: "vo", vo: v.id, half: m[2] === "signing" ? "a" : "b" } }; }
+    }
+    if (!it.cl) return it;
+    if (it.cl.part === "pc") return pctLine(it.cl, d.incl);
+    if (!k) return it;
+    const st = (k.stages || []).find((x) => x.n === it.cl.n) || { n: it.cl.n, name: "" };
+    if (it.cl.part === "d") return designLine(k, st, num(it.cl.pct));
+    if (it.cl.part === "t") return turnkeyLine(k, st, num(it.cl.pct));
+    if (it.cl.part === "vo") { const v = (k.vos || []).find((x) => x.id === it.cl.vo); return v ? voLine(k, v, it.cl.half) : it; }
+    return it;
+  });
 }
 const stageTotal = (k, st) => { const m = kMoney(k); return r2(m.df * st.d / 100 * 1.18 + m.tk * st.t / 100); };
 let contracts = { [C1402.id]: C1402 };
@@ -3164,8 +3202,8 @@ function calc(d) {
   let gst = 0; const byRate = {};
   lines.forEach((l) => { const t = l.taxable * k * l.g / 100; gst += t; byRate[l.g] = (byRate[l.g] || 0) + t; });
   const taxable = sub - disc, exact = r2(r2(taxable) + r2(gst)), total = d.contractId ? exact : Math.round(exact), round = total - exact; // contract stages bill to the paisa, as in Schedule D
-  const tds = d.tds ? r2(taxable * num(d.tdsPct) / 100) : 0, ret = num(d.retPct) > 0 && T.gst ? r2(total * num(d.retPct) / 100) : 0;
-  return { lines, sub: r2(sub), disc: r2(disc), taxable: r2(taxable), gst: r2(gst), cgst: intra ? r2(gst / 2) : 0, sgst: intra ? r2(gst - r2(gst / 2)) : 0, igst: intra ? 0 : r2(gst), intra, round: r2(round), total, tds, ret, net: r2(total - tds - ret) };
+  const tds = d.tds ? r2(taxable * num(d.tdsPct) / 100) : 0, ret = num(d.retPct) > 0 && T.gst ? r2(total * num(d.retPct) / 100) : 0, adv = ["tax", "proforma", "demand"].includes(d.type) ? Math.min(num(d.advAdj), r2(total - tds - ret)) : 0;
+  return { lines, sub: r2(sub), disc: r2(disc), taxable: r2(taxable), gst: r2(gst), cgst: intra ? r2(gst / 2) : 0, sgst: intra ? r2(gst - r2(gst / 2)) : 0, igst: intra ? 0 : r2(gst), intra, round: r2(round), total, tds, ret, adv: r2(adv), net: r2(total - tds - ret - adv) };
 }
 const nextNo = (type) => { const fy = fyOf(doc.date), key = type + fy, used = Object.values(book).filter((b) => b.type === type && b.no).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
   return `${TYPES[type].pre}${fy}/${String(Math.max(num(co.next[key]) || 1, (used.length ? Math.max(...used) : 0) + 1)).padStart(3, "0")}`; };
@@ -3180,16 +3218,16 @@ function sheet(d, edit) {
   const no = d.no || (edit ? "" : nextNo(d.type));
   const st = edit ? `<select class="f" data-k="client.state" aria-label="Place of supply">${STATES.map((s) => `<option ${s === d.client.state ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>` : esc(d.client.state);
   const gstCols = T.gst;
-  const rows = d.items.map((it, i) => `<tr data-i="${i}">
+  const rows = d.items.map((it, i) => { const lk = edit && it.cl; const ed = edit && !it.cl; return `<tr data-i="${i}" class="${lk ? "lk" : ""}">
       <td class="idx">${pad(i + 1)}</td>
-      <td class="d">${edit ? `<textarea class="f" data-k="items.${i}.d" rows="1" placeholder="What was done or supplied">${esc(it.d)}</textarea>` : `<div style="white-space:pre-line;font-weight:500">${esc(it.d)}</div>`}
-        ${gstCols ? `<div class="sac">SAC/HSN ${edit ? F(`items.${i}.sac`, it.sac, "998391") : esc(it.sac || "—")}</div>` : ""}</td>
-      <td class="n" data-l="Qty">${edit ? `<div style="display:flex;gap:4px">${F(`items.${i}.q`, it.q, "1", 'inputmode="decimal" style="width:52px"')}${F(`items.${i}.u`, it.u, "", 'style="width:58px;text-align:left" aria-label="Unit"')}</div>` : `${esc(it.q)} ${esc(it.u)}`}</td>
-      <td class="n" data-l="Rate" style="white-space:nowrap">${edit ? F(`items.${i}.r`, fmtNum(it.r), "0", 'inputmode="decimal" style="min-width:96px"') : fmtNum(it.r)}${(it.inc ?? d.incl) && gstCols ? `<div class="incl">incl. GST</div>` : ""}</td>
-      ${gstCols ? `<td class="n" data-l="GST %">${edit ? `<select class="f" data-k="items.${i}.g" style="text-align:right;min-width:58px;padding-right:2px">${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${num(it.g) === g ? "selected" : ""}>${g}%</option>`).join("")}</select>` : num(it.g) + "%"}</td>` : ""}
+      <td class="d">${lk ? `<div style="white-space:pre-line;font-weight:500">${esc(it.d)}</div><div class="clk">${it.cl.part === "vo" ? `<span>From variation order</span>` : `<span>From ${it.cl.part === "pc" ? "the stage %" : "the contract"} ·</span><input class="clp" data-k="items.${i}.cl.pct" value="${esc(String(it.cl.pct))}" inputmode="decimal" aria-label="Percent billed"><span>% ${it.cl.part === "t" ? "of turnkey value" : it.cl.part === "d" ? "of the design fee" : "of contract value"}</span>`}<button type="button" class="lnk" data-unlk="${i}">Edit by hand</button></div>` : edit ? `<textarea class="f" data-k="items.${i}.d" rows="1" placeholder="What was done or supplied">${esc(it.d)}</textarea>` : `<div style="white-space:pre-line;font-weight:500">${esc(it.d)}</div>`}
+        ${gstCols ? `<div class="sac">SAC/HSN ${ed ? F(`items.${i}.sac`, it.sac, "998391") : esc(it.sac || "—")}</div>` : ""}</td>
+      <td class="n" data-l="Qty">${ed ? `<div style="display:flex;gap:4px">${F(`items.${i}.q`, it.q, "1", 'inputmode="decimal" style="width:52px"')}${F(`items.${i}.u`, it.u, "", 'style="width:58px;text-align:left" aria-label="Unit"')}</div>` : `${esc(it.q)} ${esc(it.u)}`}</td>
+      <td class="n" data-l="Rate" style="white-space:nowrap">${ed ? F(`items.${i}.r`, fmtNum(it.r), "0", 'inputmode="decimal" style="min-width:96px"') : fmtNum(it.r)}${(it.inc ?? d.incl) && gstCols ? `<div class="incl">incl. GST</div>` : ""}</td>
+      ${gstCols ? `<td class="n" data-l="GST %">${ed ? `<select class="f" data-k="items.${i}.g" style="text-align:right;min-width:58px;padding-right:2px">${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${num(it.g) === g ? "selected" : ""}>${g}%</option>`).join("")}</select>` : num(it.g) + "%"}</td>` : ""}
       <td class="n" data-l="${gstCols ? "Taxable" : "Amount"}"><span id="ln${i}">${inr(gstCols ? c.lines[i].taxable : c.lines[i].gross)}</span></td>
       ${edit ? `<td class="rm"><button class="x" type="button" data-rm="${i}" aria-label="Remove line">×</button></td>` : ""}
-    </tr>`).join("");
+    </tr>`; }).join("");
   const upi = co.upi && c.total > 0 && d.status !== "paid" && d.type !== "receipt" ? qrSvg(`upi://pay?pa=${encodeURIComponent(co.upi)}&pn=${encodeURIComponent(co.accName || "Nayash Group")}&am=${c.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(no || T.title)}`) : "";
   return `<div class="band"></div>
   <div class="ph">
@@ -3248,6 +3286,7 @@ function totRows(d, c, edit) {
   const less = [];
   if (d.tds && T.gst) less.push([`Less TDS ${esc(d.tdsPct)}% (deducted by client)`, c.tds]);
   if (c.ret) less.push([`Less retention ${esc(String(d.retPct))}% (held${d.retBy ? " till " + fmtD(d.retBy) : ""})`, c.ret]);
+  if (c.adv) less.push([`Less advance already received`, c.adv]);
   if (less.length) h += less.map(([l, v]) => `<div class="less"><span>${l}</span><span>− ${inr(v)}</span></div>`).join("") + `<div class="net"><span>Payable now</span><span id="tNet">${inr(c.net)}</span></div>`;
   return h;
 }
@@ -3263,7 +3302,9 @@ function render() {
   road();
   if (render.id !== doc.id) $("#waStep").hidden = true; // keep the WhatsApp steps up while it's the same invoice
   render.id = doc.id;
-  paper.innerHTML = sheet(doc, true);
+  clRegen(doc);
+  if (!book[doc.id] && ["tax", "proforma", "demand"].includes(doc.type) && doc.client?.name && !doc.advOff) { const av = creditAvail(creditKey(doc), doc.id); doc.advAdj = av > 0.009 ? av : 0; }
+  paper.innerHTML = sheet(doc, !isLocked());
   paper.querySelectorAll("textarea.f").forEach(fit);
   side();
 }
@@ -3280,16 +3321,19 @@ paper.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.cla
 paper.addEventListener("input", (e) => {
   const k = e.target.dataset.k; if (!k) return;
   if (k === "no") doc.autoNo = false; // typed by hand: keep it as is
+  if (/^items\.\d+\.cl\.pct$/.test(k)) { const i = +k.split(".")[1], v = e.target.value; doc.items[i].cl.pct = v; dirty = true; clRegen(doc); render(); const f = paper.querySelector(`[data-k="${k}"]`); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
   if (/^items\.\d+\.d$/.test(k)) delete doc.items[+k.split(".")[1]].auto;
   setPath(doc, k, /\.r$/.test(k) || k === "disc" ? String(num(e.target.value) || (e.target.value.trim() ? 0 : "")) : e.target.value);
   if (e.target.tagName === "TEXTAREA") fit(e.target);
   if (k === "client.name") e.target.value = e.target.value.replace(/\n/g, " ");
   if (k === "client.name") { const m = clients[e.target.value.trim().toLowerCase()]; if (m) { doc.client = { ...m }; render(); const f = paper.querySelector('[data-k="client.name"]'); f.focus(); f.setSelectionRange(f.value.length, f.value.length); return; } }
+  if (doc.type === "receipt" && doc.forDoc && /^items\.0\.r$/.test(k) && doc.items[0]?.auto) { doc.items[0].d = receiptLine(doc); const t = paper.querySelector('[data-k="items.0.d"]'); if (t) { t.value = doc.items[0].d; fit(t); } }
   dirty = true; live();
 });
 paper.addEventListener("change", (e) => { const k = e.target.dataset.k; if (k === "client.state" || k === "date") render(); });
 paper.addEventListener("click", (e) => {
   const rm = e.target.closest("[data-rm]"); if (rm) { doc.items.splice(+rm.dataset.rm, 1); if (!doc.items.length) doc.items.push(blank(doc.type).items[0]); dirty = true; render(); return; }
+  const ul = e.target.closest("[data-unlk]"); if (ul) { const it = doc.items[+ul.dataset.unlk]; if (it.inc ?? doc.incl) { it.r = String(r2(num(it.r) / (1 + num(it.g) / 100))); } it.inc = false; delete it.cl; it.free = true; it.d = String(it.d).split("\n")[0].replace(/, [\d.]+% (instalment|of turnkey value)/, ""); dirty = true; render(); paper.querySelector(`[data-k="items.${ul.dataset.unlk}.r"]`)?.focus(); say("This line is yours now. Type the amount before GST: GST is added on top and the totals follow."); return; }
   const ad = e.target.closest("[data-add]"); if (ad) {
     const p = PRESETS[+ad.dataset.add];
     if (p.stage) { stageDialog(); return; }
@@ -3312,7 +3356,7 @@ function stageDialog() {
     // put the amount in the same terms the invoice is using (rates with or without GST)
     const r = contractIncl === !!doc.incl ? amt : contractIncl ? r2(amt / 1.18) : r2(amt * 1.18);
     doc.items = doc.items.filter((i) => i.d || num(i.r));
-    doc.items.push({ d: `${$("#sgN").value || "Stage payment"}: ${pc}% of contract value ₹${cv.toLocaleString("en-IN")}${contractIncl ? " (incl. GST)" : ""}`, sac: "995411", q: "1", u: "lot", r: String(r), g: 18 });
+    doc.items.push(pctLine({ part: "pc", cv, pct: pc, incl: contractIncl, name: $("#sgN").value.trim() }, doc.incl));
     dirty = true; closeDrawer(); render();
   };
 }
@@ -3344,12 +3388,13 @@ function stops(k) {
     k.stages.filter((st) => st.t).forEach((st) => out.push({ key: st.n, n: pad(st.n), name: st.name, amt: r2(kMoney(k).tk * st.t / 100), lines: () => stageLines(k, { ...st, d: 0 }) }));
   } else k.stages.forEach((st) => out.push({ key: st.n, n: pad(st.n), name: st.name, amt: stageTotal(k, st), lines: () => stageLines(k, st) }));
   (k.vos || []).forEach((v, i) => ["a", "b"].forEach((h) => out.push({ key: `vo${v.id}${h}`, n: `V${i + 1}`, name: `${v.no}: ${v.desc}, ${h === "a" ? "50% on signing" : "50% on completion"}`, amt: r2(num(v.amount) / 2),
-    lines: () => [{ d: `Variation order ${v.no}: ${v.desc}\n50% ${h === "a" ? "on signing the variation order" : "on completion of the work"}${isDesign(k) ? "" : " (clause 7.3)"}`, sac: isDesign(k) ? k.sacD : k.sacT, q: "1", u: "", r: String(r2(num(v.amount) / 2)), g: 18, inc: true }] })));
+    lines: () => [voLine(k, v, h)] })));
   return out;
 }
 function receivedOf(docs, cash) {
   const keys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String), taxKeys = new Set(docs.filter((b) => b.type === "tax").flatMap(keys));
-  return docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => { const c = calc(b); return a + c.total - (b.retPaidOn ? 0 : c.ret) - (cash ? c.tds : 0); }, 0);
+  const partIn = docs.filter((b) => b.status === "sent" && num(b.part) > 0).reduce((a, b) => a + num(b.part), 0);
+  return partIn + docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => { const c = calc(b); return a + c.total - (b.retPaidOn ? 0 : c.ret) - (cash ? c.tds : 0); }, 0);
 }
 function interestDue(k) {
   return ofContract(k).filter((b) => b.type === "tax" && b.status !== "paid" && b.due && todayStr() > addDays(b.due, 15)).map((b) => {
@@ -3490,7 +3535,7 @@ async function saveContract(c) {
   contracts[c.id] = c; LS.set("ng.contracts", contracts);
   if (db) try { await db.collection(base() + "/lists/contracts").doc(c.id).set(c); } catch {}
   // client details and the agreement date belong to the contract: refresh every unpaid invoice made from it
-  const fresh = (d) => ({ ...d, client: { ...c.client }, project: c.title, terms: CONTRACT_TERMS(c) });
+  const fresh = (d) => { const f = { ...d, client: { ...c.client }, project: c.title, terms: CONTRACT_TERMS(c), items: JSON.parse(JSON.stringify(d.items)) }; if (f.status === "draft") { const keep = contracts[c.id]; contracts[c.id] = c; clRegen(f); contracts[c.id] = keep; } return f; };
   const touched = Object.values(book).filter((b) => b.contractId === c.id && b.status !== "paid");
   for (const b of touched) { book[b.id] = fresh(b); if (db) try { await db.collection(base()).doc(b.id).set({ kind: "doc", doc: book[b.id] }); } catch {} }
   LS.set("ng.book", book);
@@ -3527,6 +3572,12 @@ function side() {
   $("#bSig").textContent = sg.img ? "Change signature" : "Set up your signature";
   const qm = quoteMargin(doc); $("#qMargin").hidden = !qm;
   if (qm) $("#qMargin").innerHTML = `<span>Only you see this</span><div><b>${lakh(qm.margin)}</b> margin · ${qm.pct}%</div><em>Your cost ${inr(qm.cost, 0)} → price ${inr(qm.price, 0)} before GST, on ${qm.n} rate-book line${qm.n > 1 ? "s" : ""}</em>`;
+  const avAll = ["tax", "proforma", "demand"].includes(doc.type) && doc.client?.name ? r2(creditAvail(creditKey(doc), doc.id)) : 0, cA = calc(doc);
+  $("#advBox").hidden = !(avAll > 0.009 || num(doc.advAdj) > 0); $("#advOn").checked = num(doc.advAdj) > 0; $("#advOn").disabled = isLocked();
+  $("#advTxt").innerHTML = num(doc.advAdj) > 0 ? `Advance of <b>${money(cA.adv)}</b> from ${esc(doc.client.name)} taken off this bill` : `${esc(doc.client.name)} has <b>${money(avAll)}</b> advance with you: take it off this bill`;
+  const L = isLocked(); $("#lockBox").hidden = !L && !doc.unlocked;
+  if (L) { $("#lockTxt").textContent = `This ${TYPES[doc.type].name.toLowerCase()} was ${doc.status === "paid" ? "paid" : "sent"}, so it can't be changed by accident. You can still mark it paid, download it or send it again.`; $("#bUnlock").hidden = false; }
+  else if (doc.unlocked) { $("#lockTxt").textContent = "Unlocked for a correction. Save to lock it again. For a bigger change after it's gone out, a credit note is the GST-correct way."; $("#bUnlock").hidden = true; }
   duesBanner();
   $("#nSaved").textContent = Object.keys(book).length ? `(${Object.keys(book).length})` : "";
 }
@@ -3547,6 +3598,7 @@ $("#paidRef").onchange = () => (book[doc.id] ? saveDoc() : render());
 $("#incl").onchange = (e) => { doc.incl = e.target.checked; dirty = true; render(); };
 $("#tdsOn").onchange = (e) => { doc.tds = e.target.checked; dirty = true; render(); };
 $("#tdsPct").oninput = (e) => { doc.tdsPct = e.target.value; dirty = true; live(); };
+$("#advOn").onchange = (e) => { if (e.target.checked) { delete doc.advOff; doc.advAdj = creditAvail(creditKey(doc), doc.id); } else { doc.advOff = true; doc.advAdj = 0; } dirty = true; render(); };
 $("#retOn").onchange = (e) => { doc.retPct = e.target.checked ? (doc.retPct || contracts[doc.contractId]?.retPct || 5) : ""; if (e.target.checked && !doc.retBy) doc.retBy = contracts[doc.contractId]?.retBy || addDays(doc.date, 180); dirty = true; render(); };
 $("#retPct").oninput = (e) => { doc.retPct = e.target.value; dirty = true; render(); };
 $("#retBy").onchange = (e) => { doc.retBy = e.target.value; dirty = true; render(); };
@@ -3579,14 +3631,16 @@ async function connect() {
 }
 function receiptLine(r) {
   const src = book[r.forDoc] || {}, mode = /^\d{6}$/.test(String(r.paidRef || "").trim()) ? "Cheque" : "Bank transfer";
+  const amt = calc(r).total, before = receiptsFor(src.id).filter((x) => x.id !== r.id).reduce((a, x) => a + calc(x).total, 0), dueNow = src.items ? r2(calc(src).net - before) : 0;
+  const tail = !src.items ? "" : amt > dueNow + 0.009 ? `\nIncludes ${inr(r2(amt - Math.max(0, dueNow)))} extra, kept as your advance and adjusted on your next bill.` : amt < dueNow - 0.5 ? `\nPart payment: ${inr(r2(dueNow - amt))} still due on this bill.` : "";
   const c = src.items ? calc(src) : { tds: 0, ret: 0, total: 0 }, held = [c.tds ? `TDS ${inr(c.tds)} deducted by you` : "", c.ret ? `retention ${inr(c.ret)} held till ${src.retBy ? fmtD(src.retBy) : "release"}` : ""].filter(Boolean).join(", ");
-  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${r.paidRef ? `${mode}, ref. ${r.paidRef}` : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}`;
+  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${r.paidRef ? `${mode}, ref. ${r.paidRef}` : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}${tail}`;
 }
 function receiptFor(src) {
   const r = blank("receipt");
   Object.assign(r, { client: { ...src.client }, project: src.project, ref: src.no, contractId: src.contractId, forDoc: src.id, status: "paid", paidOn: src.paidOn || todayStr(), paidRef: src.paidRef || "", autoNo: true, unsigned: src.unsigned });
   if (src.stage != null) r.stage = src.stage; if (src.stages) r.stages = [...src.stages];
-  r.items = [{ d: "", sac: "", q: "1", u: "", r: String(calc(src).net), g: 0, inc: false, auto: true }];
+  r.items = [{ d: "", sac: "", q: "1", u: "", r: String(Math.max(0, settleView(src.id).left)), g: 0, inc: false, auto: true }];
   r.items[0].d = receiptLine(r);
   return r;
 }
@@ -3602,19 +3656,18 @@ async function saveDoc() {
   }
   if (doc.type !== "quote") doc.items.forEach((it) => delete it.cost); // your costs stay on quotations only, never on bills a client can open
   if (!doc.unsigned && co.sign?.img && !doc.signedAt) doc.signedAt = new Date().toISOString();
+  delete doc.unlocked;
   doc.savedAt = new Date().toISOString();
   book[doc.id] = JSON.parse(JSON.stringify(doc)); LS.set("ng.book", book);
   const ck = String(doc.client.name || "").trim().toLowerCase();
   if (ck) { clients[ck] = { ...doc.client }; LS.set("ng.clients", clients); fillClients(); if (db) db.collection(base() + "/lists/clients").doc(ck.replace(/[^a-z0-9]+/g, "-").slice(0, 60) || "c").set({ ...doc.client }).catch(() => {}); }
   if (db) { try { await db.collection(base()).doc(doc.id).set({ kind: "doc", doc: book[doc.id] }); } catch { say("Saved on this device. It will sync when you're back online."); } }
-  // a receipt marks its bill paid, on every device and on the client's link
+  // a receipt settles its bill: paid, part paid, or paid with extra kept as the client's advance
   const src = doc.type === "receipt" && doc.forDoc && book[doc.forDoc];
-  if (src && (src.status !== "paid" || src.paidRef !== doc.paidRef || src.paidOn !== doc.paidOn)) {
-    const upd = { ...src, status: "paid", paidOn: doc.paidOn || doc.date, paidRef: doc.paidRef || src.paidRef || "", receiptNo: doc.no };
-    book[src.id] = upd; LS.set("ng.book", book);
-    if (db) try { await db.collection(base()).doc(src.id).set({ kind: "doc", doc: upd }); } catch {}
-  }
-  dirty = false; render(); say(src ? `Saved ${doc.no}. ${src.no} is now marked paid.` : `Saved ${doc.no}.`);
+  let msg = `Saved ${doc.no}.`;
+  if (src) { const v = await settle(src.id), mine = v.rows.find((x) => x.r.id === doc.id);
+    msg = v.left > 0.5 ? `Saved ${doc.no}. ${src.no} is part paid: ${money(v.left)} still due.` : mine?.extra > 0.009 ? `Saved ${doc.no}. ${src.no} is paid, and ${money(mine.extra)} extra is kept as ${src.client.name || "the client"}'s advance for the next bill.` : `Saved ${doc.no}. ${src.no} is now marked paid.`; }
+  dirty = false; render(); side(); road(); say(msg);
 }
 async function saveCo() { LS.set("ng.co", co); if (db) try { await db.collection(base() + "/lists/settings").doc("company").set(co); } catch {} }
 function fillClients() { let dl = $("#clientList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "clientList"; document.body.appendChild(dl); } dl.innerHTML = Object.values(clients).map((c) => `<option value="${esc(c.name)}"></option>`).join(""); }
@@ -3652,6 +3705,7 @@ async function delDoc(id) {
   // deleting the latest number frees it again, so the series stays unbroken
   const key = b.type + fyOf(b.date), pre = `${TYPES[b.type].pre}${fyOf(b.date)}/`, seq = String(b.no).startsWith(pre) ? parseInt(b.no.slice(pre.length), 10) : NaN;
   if (seq >= 1 && num(co.next?.[key]) === seq + 1 && !Object.values(book).some((x) => x.type === b.type && fyOf(x.date) === fyOf(b.date) && String(x.no).startsWith(pre) && parseInt(x.no.slice(pre.length), 10) >= seq)) { co.next[key] = seq; await saveCo(); }
+  if (b.type === "receipt" && b.forDoc && book[b.forDoc]) await settle(b.forDoc);
   if (doc.id === id) { doc = blank(doc.type); dirty = false; render(); } else { road(); side(); }
   say(`${b.no} deleted.`);
 }
@@ -3681,6 +3735,7 @@ function confirmLeave() { say("You have unsaved changes: Save first, or tap agai
 $("#bkSide").onclick = () => backup().then(side);
 $("#bNew").onclick = () => { if (dirty && !confirmLeave()) return; doc = blank(doc.type); dirty = false; render(); paper.querySelector('[data-k="client.name"]').focus(); };
 $("#bSave").onclick = saveDoc;
+$("#bUnlock").onclick = () => { doc.unlocked = true; render(); say("Unlocked. Make the correction, then save."); };
 $("#bCo").onclick = () => {
   const fld = (k, l, ph = "", full) => `<div class="fl" ${full ? 'style="grid-column:1/-1"' : ""}><label for="co_${k}">${esc(l)}</label>${k === "addr" || k === "terms" ? `<textarea class="inp" id="co_${k}" rows="3" placeholder="${esc(ph)}">${esc(co[k])}</textarea>` : `<input class="inp" id="co_${k}" value="${esc(co[k])}" placeholder="${esc(ph)}">`}</div>`;
   openDrawer("Company details", `<div class="grid2">${fld("addr", "Address", "Office address", 1)}${fld("gstin", "GSTIN", "27XXXXX0000X1Z5")}${fld("pan", "PAN")}${fld("phone", "Phone")}${fld("email", "Email")}
@@ -3776,7 +3831,7 @@ function drawPortal() {
   const keysOf = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String);
   const taxKeys = new Set(tax.flatMap(keysOf));
   const owing = mine.filter((b) => b.status === "sent" && (b.type === "tax" || ((b.type === "demand" || b.type === "proforma") && !keysOf(b).some((x) => taxKeys.has(x)))));
-  const due = owing.reduce((a, b) => a + calc(b).net, 0), late = owing.some((b) => b.due && todayStr() > b.due);
+  const due = owing.reduce((a, b) => a + calc(b).net - num(b.part), 0), late = owing.some((b) => b.due && todayStr() > b.due);
   const pct = (x) => Math.max(0, Math.min(100, price ? x / price * 100 : 0)).toFixed(1);
   const st = stops(k), first = String(k.client.name).replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0];
   const tag = (b) => b.status === "paid" ? `<span class="pp-tag paid">Paid${b.paidOn ? " · " + fmtD(b.paidOn) : ""}</span>` : b.due && todayStr() > b.due ? `<span class="pp-tag late">Overdue since ${fmtD(b.due)}</span>` : `<span class="pp-tag due">Due ${b.due ? fmtD(b.due) : "now"}</span>`;
@@ -3829,7 +3884,7 @@ function owed() {
   const replaced = new Set(all.filter((b) => b.fromDoc).map((b) => b.fromDoc)); // a proforma that became a tax invoice is counted once
   const t = todayStr();
   return all.filter((b) => b.status === "sent" && ["tax", "proforma", "demand"].includes(b.type) && !(b.type !== "tax" && (replaced.has(b.id) || (b.contractId && keys(b).some((x) => taxKeys[b.contractId]?.has(x))))))
-    .map((b) => ({ b, amt: calc(b).net, days: b.due ? Math.round((new Date(t + "T12:00:00") - new Date(b.due + "T12:00:00")) / 864e5) : 0 }))
+    .map((b) => ({ b, amt: r2(calc(b).net - num(b.part)), days: b.due ? Math.round((new Date(t + "T12:00:00") - new Date(b.due + "T12:00:00")) / 864e5) : 0 }))
     .sort((x, y) => y.days - x.days || y.amt - x.amt);
 }
 const dueWord = (o) => o.days > 0 ? `Overdue ${o.days} day${o.days > 1 ? "s" : ""}` : o.days === 0 ? "Due today" : `Due in ${-o.days} day${o.days < -1 ? "s" : ""}`;
@@ -4028,7 +4083,8 @@ function profitOf(k) {
   const bud = k.budget || {}, hasBud = Object.values(bud).some((x) => num(x) > 0);
   const projCost = hasBud ? [...new Set([...Object.keys(bud), ...Object.keys(byCat)])].reduce((a, c) => a + Math.max(num(bud[c]), byCat[c] || 0), 0) : null;
   const extras = bills.filter((v) => v.extra && !v.voId), extraCost = extras.reduce((a, v) => a + num(v.amount) - num(v.gst), 0);
-  return { rev: r2(rev), billed: r2(billed), recd: r2(recd), cost: r2(cost), costInc: r2(costInc), paidOut: r2(paidOut), margin: r2(rev - cost), cash: r2(recd - paidOut), value: r2(value), dueOut: r2(costInc - paidOut), bills: bills.length,
+  const credit = Math.max(0, creditAvail(k.id)), recdAll = r2(recd + credit);
+  return { rev: r2(rev), billed: r2(billed), recd: recdAll, cost: r2(cost), costInc: r2(costInc), paidOut: r2(paidOut), margin: r2(rev - cost), cash: r2(recdAll - paidOut), value: r2(value), dueOut: r2(costInc - paidOut), bills: bills.length,
     byCat, bud, hasBud, projCost: projCost == null ? null : r2(projCost), projMargin: projCost == null ? null : r2(value - projCost), projPct: projCost == null || !value ? null : Math.round((value - projCost) / value * 100), target: num(k.target ?? 30), extras, extraCost: r2(extraCost) };
 }
 function openProfit(focus) {
@@ -4282,6 +4338,32 @@ async function deleteContract(k) {
   if (db) try { await db.collection(base() + "/lists/contracts").doc(k.id).set({ id: k.id, deleted: true }); } catch {}
   if (doc.contractId === k.id) { doc = blank(doc.type); dirty = false; }
   roadK = ""; render(); road(); side(); return true;
+}
+
+// --- bills that went out are locked; unlock only to correct
+const isLocked = () => !!book[doc.id] && book[doc.id].status !== "draft" && doc.status !== "draft" && !doc.unlocked;
+
+// --- money in against a bill: what's applied, what's still due, what's extra (kept as the client's advance) ---
+const receiptsFor = (id) => Object.values(book).filter((b) => b.type === "receipt" && b.forDoc === id).sort((a, b) => ((a.paidOn || a.date) + (a.savedAt || "")).localeCompare((b.paidOn || b.date) + (b.savedAt || "")));
+const creditKey = (d) => d.contractId || "n:" + String(d.client?.name || "").trim().toLowerCase();
+function settleView(id) { // applies receipts in date order: first to the bill, the rest is extra
+  const b = book[id], due = b ? calc(b).net : 0; let applied = 0; const rows = [];
+  receiptsFor(id).forEach((r) => { const amt = calc(r).total, take = Math.max(0, Math.min(amt, r2(due - applied))); applied = r2(applied + take); rows.push({ r, amt, take, extra: r2(amt - take) }); });
+  return { due, applied, left: r2(due - applied), rows };
+}
+async function settle(id) {
+  const b = book[id]; if (!b) return null; const v = settleView(id), last = v.rows[v.rows.length - 1]?.r;
+  for (const x of v.rows) if (num(x.r.excess) !== x.extra) { const r = { ...x.r, excess: x.extra }; book[r.id] = r; if (doc.id === r.id) doc.excess = x.extra; if (db) try { await db.collection(base()).doc(r.id).set({ kind: "doc", doc: r }); } catch {} }
+  const paid = v.rows.length && v.left <= 0.5;
+  const upd = { ...b, part: v.applied, status: paid ? "paid" : b.status === "draft" ? "draft" : "sent", paidOn: paid ? last.paidOn || last.date : "", paidRef: paid ? last.paidRef || "" : "", receiptNo: last?.no || "" };
+  book[id] = upd; LS.set("ng.book", book); if (db) try { await db.collection(base()).doc(id).set({ kind: "doc", doc: upd }); } catch {}
+  return v;
+}
+function creditAvail(key, exceptId) { // extra money a client sent, not yet used on a bill
+  const all = Object.values(book), billOf = (r) => book[r.forDoc] || r;
+  const inn = all.filter((r) => r.type === "receipt" && num(r.excess) > 0 && creditKey(billOf(r)) === key).reduce((a, r) => a + num(r.excess), 0);
+  const used = all.filter((d) => d.id !== exceptId && num(d.advAdj) > 0 && creditKey(d) === key).reduce((a, d) => a + num(d.advAdj), 0);
+  return r2(inn - used);
 }
 
 // --- GST export for the CA: one Excel file per month (or the whole year) ---
@@ -4638,6 +4720,15 @@ body.client{background:var(--bg)}
 .rmp header{display:flex;gap:10px;align-items:center;padding:10px 12px}.rmp header img{height:52px}.rmp header b{display:block;color:var(--red)}.rmp header span{font-size:12px;color:var(--sub)}
 .rmp-a{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
 .road .pick .arch{opacity:.6;font-style:italic}
+.items tr.lk td{background:color-mix(in srgb,var(--char) 3%,transparent)}
+.clk{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:6px;font-size:11px;color:var(--sub);border-top:1px dashed var(--line);padding-top:5px}
+.clk::before{content:"🔒";font-size:10px}
+.clk .clp{width:46px;border:1px solid var(--line);background:#fff;padding:2px 4px;font:inherit;font-weight:700;color:var(--ink);text-align:right}
+.clk .lnk{margin-left:auto;padding:0}
+.lockc{display:grid;gap:4px;margin-top:12px;border:1px solid var(--char);background:color-mix(in srgb,var(--char) 6%,transparent);padding:10px 12px}
+.lockc b{font-size:13px}.lockc span{font-size:12px;color:var(--sub)}.lockc .btn{justify-self:start;margin-top:4px}
+@media print{.clk{display:none}}
+.advc{margin-top:10px;border:1.5px dashed #1f8f4e;background:color-mix(in srgb,#1f8f4e 8%,transparent);padding:8px 10px;font-size:12.5px}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
