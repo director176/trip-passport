@@ -278,7 +278,14 @@ select.f{appearance:none;cursor:pointer}
 .inv{border:1px solid var(--line);background:var(--chip);padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;cursor:pointer;text-align:left;width:100%}
 .inv:hover{border-color:var(--red)}
 .inv .a{font-weight:600}.inv .b{color:var(--sub);font-size:12.5px}.inv .c{text-align:right;font-variant-numeric:tabular-nums}
-.pill{font-size:9.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:2px 7px;border:1px solid currentColor;justify-self:end}
+.invrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;transition:opacity .35s,transform .35s}
+.invrow .inv{border-right:0}
+.invrow.gone{opacity:0;transform:translateX(40px) rotate(2deg)}
+.del{border:1px solid var(--line);border-left:1px dashed var(--line);background:var(--chip);color:var(--sub);width:52px;display:grid;place-items:center;padding:0;transition:width .2s,background .2s,color .2s}
+.del svg{width:19px;height:19px}.del span{display:none;font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.del:hover{color:var(--red)}
+.del.armed{width:92px;background:var(--red);border-color:var(--red);color:#fff}.del.armed svg{display:none}.del.armed span{display:block}
+.pill{align-self:start;font-size:9.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:2px 7px;border:1px solid currentColor;justify-self:end}
 .pill.paid{color:#1f8f4e}.pill.sent{color:#c27a12}.pill.draft{color:var(--sub)}
 .empty{display:flex;gap:14px;align-items:center;color:var(--sub);padding:20px 0}
 .empty img{height:110px}
@@ -3475,7 +3482,7 @@ async function connect() {
     db.collection(base()).onSnapshot((s) => {
       clearTimeout(timer);
       const fresh = {}; s.docs.forEach((x) => { const v = x.data(); if (v?.kind === "doc") fresh[x.id] = JSON.parse(JSON.stringify(v.doc)); });
-      if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = { ...book, ...fresh }; LS.set("ng.book", book); side(); road(); }
+      if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; LS.set("ng.book", book); side(); road(); }
     }, () => clearTimeout(timer));
     db.collection(base() + "/lists/clients").onSnapshot((s) => { s.docs.forEach((x) => (clients[x.id] = x.data())); LS.set("ng.clients", clients); fillClients(); });
     db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => (contracts[x.id] = JSON.parse(JSON.stringify(x.data())))); LS.set("ng.contracts", contracts); road(); });
@@ -3511,18 +3518,33 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawe
 $("#bBook").onclick = () => {
   const list = Object.values(book).sort((a, b) => (b.date + b.savedAt).localeCompare(a.date + a.savedAt));
   openDrawer("Saved", `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="bkOut">Back up everything</button><label class="btn" style="cursor:pointer">Restore a backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><div class="msg">${esc(backupNote())}</div>${window.NIS_SYNC ? `<div class="nis-acct"><span>Syncing as <b>${esc(window.NIS_WHO()?.email || "")}</b></span><button class="btn" type="button" id="nisOut">Sign out</button></div>` : ""}
-    <input class="inp" id="q" placeholder="Search client, number or project" aria-label="Search">` + (list.length ? `<div id="ql" style="display:grid;gap:8px">${list.map((b) => `<button type="button" class="inv" data-open="${esc(b.id)}" data-q="${esc((b.client.name + " " + b.no + " " + b.project).toLowerCase())}">
+    <input class="inp" id="q" placeholder="Search client, number or project" aria-label="Search">` + (list.length ? `<div id="ql" style="display:grid;gap:8px">${list.map((b) => `<div class="invrow" data-q="${esc((b.client.name + " " + b.no + " " + b.project).toLowerCase())}"><button type="button" class="inv" data-open="${esc(b.id)}">
       <span class="a">${esc(b.client.name || "No client")}</span><span class="c">${money(calc(b).total)}</span>
-      <span class="b">${esc(TYPES[b.type].name)} · ${esc(b.no)} · ${esc(fmtD(b.date))}${b.project ? " · " + esc(b.project) : ""}</span><span class="pill ${esc(b.status)}">${esc(b.status)}</span></button>`).join("")}</div>`
+      <span class="b">${esc(TYPES[b.type].name)} · ${esc(b.no)} · ${esc(fmtD(b.date))}${b.project ? " · " + esc(b.project) : ""}</span><span class="pill ${esc(b.status)}">${esc(b.status)}</span></button><button type="button" class="del" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete?</span></button></div>`).join("")}</div>`
     : `<div class="empty"><img src="${IMG["think"]}" alt=""><div>Nothing saved yet. Your invoices, demands and quotes will line up here.</div></div>`));
   $("#bkOut").onclick = backup; if ($("#nisOut")) $("#nisOut").onclick = () => { if (window.NIS_PENDING()) { say("Some changes haven't synced yet. Connect to the internet first, then sign out."); return; } window.NIS_SIGN_OUT(); }; $("#bkIn").onchange = (e) => restore(e.target.files[0]);
-  $("#q").oninput = (e) => { const v = e.target.value.toLowerCase(); document.querySelectorAll("[data-open]").forEach((x) => (x.hidden = !x.dataset.q.includes(v))); };
+  $("#q").oninput = (e) => { const v = e.target.value.toLowerCase(); document.querySelectorAll(".invrow").forEach((x) => (x.hidden = !x.dataset.q.includes(v))); };
   $("#dBody").onclick = (e) => {
+    const d = e.target.closest("[data-del]");
+    if (d) { // first tap arms it, second tap deletes
+      if (!d.classList.contains("armed")) { document.querySelectorAll(".del.armed").forEach((x) => x.classList.remove("armed")); d.classList.add("armed"); const b = book[d.dataset.del]; say(b?.status === "paid" ? `${b.no} is marked paid. Tap Delete? again to remove it anyway.` : `Tap Delete? again to remove ${b?.no || "it"}.`); clearTimeout(d.t); d.t = setTimeout(() => d.classList.remove("armed"), 4000); return; }
+      const row = d.closest(".invrow"); row.classList.add("gone"); setTimeout(() => row.remove(), 380); delDoc(d.dataset.del); return;
+    }
     const o = e.target.closest("[data-open]"); if (!o) return;
     if (dirty && !confirmLeave()) return;
     doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false; closeDrawer(); render();
   };
 };
+async function delDoc(id) {
+  const b = book[id]; if (!b) return;
+  delete book[id]; LS.set("ng.book", book);
+  if (db) try { await db.collection(base()).doc(id).delete(); } catch {}
+  // deleting the latest number frees it again, so the series stays unbroken
+  const key = b.type + fyOf(b.date), pre = `${TYPES[b.type].pre}${fyOf(b.date)}/`, seq = String(b.no).startsWith(pre) ? parseInt(b.no.slice(pre.length), 10) : NaN;
+  if (seq >= 1 && num(co.next?.[key]) === seq + 1 && !Object.values(book).some((x) => x.type === b.type && fyOf(x.date) === fyOf(b.date) && String(x.no).startsWith(pre) && parseInt(x.no.slice(pre.length), 10) >= seq)) { co.next[key] = seq; await saveCo(); }
+  if (doc.id === id) { doc = blank(doc.type); dirty = false; render(); } else { road(); side(); }
+  say(`${b.no} deleted.`);
+}
 function backupNote() { const t = LS.get("ng.backupAt", null); return t ? `Last backup ${fmtD(t.slice(0, 10))}.` : "No backup made yet."; }
 async function backup() {
   const data = { app: "nayash-invoice-studio", v: 1, at: new Date().toISOString(), co, book, clients, contracts };
