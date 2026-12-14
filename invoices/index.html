@@ -231,6 +231,7 @@ select.f{appearance:none;cursor:pointer}
       <div class="sub" id="sWords"></div>
       <div class="qm" id="qMargin" hidden></div>
       <div class="lockc" id="lockBox" hidden><b>🔒 Locked</b><span id="lockTxt"></span><button type="button" class="btn" id="bUnlock">Unlock to correct</button></div>
+      <div class="payc" id="payBox" hidden></div>
       <div style="margin-top:12px" class="seg" id="status" role="group" aria-label="Status">
         <button type="button" data-s="draft">Draft</button><button type="button" data-s="sent">Sent</button><button type="button" data-s="paid">Paid</button>
       </div>
@@ -238,11 +239,11 @@ select.f{appearance:none;cursor:pointer}
         <input class="inp" id="paidOn" type="date" aria-label="Paid on">
         <input class="inp" id="paidRef" placeholder="UTR / cheque no." aria-label="Payment reference">
       </div>
-      <label class="sw" style="margin-top:8px"><input type="checkbox" id="incl"> Rates include GST</label>
-      <label class="sw"><input type="checkbox" id="tdsOn"> Show TDS by client</label>
+      <label class="sw billonly" style="margin-top:8px"><input type="checkbox" id="incl"> Rates include GST</label>
+      <label class="sw billonly"><input type="checkbox" id="tdsOn"> Show TDS by client</label>
       <div id="tdsBox" hidden><input class="inp" id="tdsPct" inputmode="decimal" placeholder="TDS % (e.g. 2)" aria-label="TDS percent"></div>
       <div class="advc" id="advBox" hidden><label class="sw" style="margin:0"><input type="checkbox" id="advOn"> <span id="advTxt"></span></label></div>
-      <label class="sw"><input type="checkbox" id="retOn"> Client holds back retention</label>
+      <label class="sw billonly"><input type="checkbox" id="retOn"> Client holds back retention</label>
       <div id="retBox" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input class="inp" id="retPct" inputmode="decimal" placeholder="Retention %" aria-label="Retention percent"><input class="inp" id="retBy" type="date" aria-label="Retention released by"></div>
       <button class="btn wa" id="bWa" type="button" style="margin-top:10px">Send on WhatsApp</button>
       <div class="waStep" id="waStep" hidden>
@@ -3577,8 +3578,12 @@ function side() {
   const avAll = ["tax", "proforma", "demand"].includes(doc.type) && doc.client?.name ? r2(creditAvail(creditKey(doc), doc.id)) : 0, cA = calc(doc);
   $("#advBox").hidden = !(avAll > 0.009 || num(doc.advAdj) > 0); $("#advOn").checked = num(doc.advAdj) > 0; $("#advOn").disabled = isLocked();
   $("#advTxt").innerHTML = num(doc.advAdj) > 0 ? `Advance of <b>${money(cA.adv)}</b> from ${esc(doc.client.name)} taken off this bill` : `${esc(doc.client.name)} has <b>${money(avAll)}</b> advance with you: take it off this bill`;
+  const isRc = doc.type === "receipt";
+  document.querySelectorAll(".billonly").forEach((x) => (x.style.display = isRc ? "none" : "")); if (isRc) { $("#tdsBox").hidden = true; $("#retBox").hidden = true; $("#retBox").style.display = "none"; }
+  $("#status").style.display = isRc ? "none" : ""; if (isRc) { $("#paidBox").hidden = false; $("#paidBox").style.display = "grid"; }
+  payCard();
   const L = isLocked(); $("#lockBox").hidden = !L && !doc.unlocked;
-  if (L) { $("#lockTxt").textContent = `This ${TYPES[doc.type].name.toLowerCase()} was ${doc.status === "paid" ? "paid" : "sent"}, so it can't be changed by accident. You can still mark it paid, download it or send it again.`; $("#bUnlock").hidden = false; }
+  if (L) { $("#lockTxt").textContent = isRc ? "This receipt is final. You can download it or send it again. If the payment was wrong, delete this receipt in Saved and record the payment again." : `This ${TYPES[doc.type].name.toLowerCase()} has gone out, so it can't be changed by accident. Record payments with the button above.`; $("#bUnlock").hidden = isRc; }
   else if (doc.unlocked) { $("#lockTxt").textContent = "Unlocked for a correction. Save to lock it again. For a bigger change after it's gone out, a credit note is the GST-correct way."; $("#bUnlock").hidden = true; }
   duesBanner();
   $("#nSaved").textContent = Object.keys(book).length ? `(${Object.keys(book).length})` : "";
@@ -3586,7 +3591,7 @@ function side() {
 $("#types").innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}">${esc(t.name)}</button>`).join("");
 $("#types").addEventListener("click", (e) => {
   const b = e.target.closest("[data-t]"); if (!b || b.dataset.t === doc.type) return;
-  if (b.dataset.t === "receipt" && book[doc.id] && ["tax", "proforma", "demand"].includes(book[doc.id].type)) { if (dirty && !confirmLeave()) return; doc = receiptFor(book[doc.id]); dirty = true; render(); say(`Receipt for ${book[doc.forDoc].no}. Add the UTR or cheque number, then save: the bill is marked paid too.`); return; }
+  if (b.dataset.t === "receipt" && book[doc.id] && ["tax", "proforma", "demand"].includes(book[doc.id].type)) { if (dirty && !confirmLeave()) return; if (book[doc.id].status === "draft") { say("Mark the bill Sent first, then record the payment."); return; } return recordPayment(book[doc.id]); }
   const was = doc.type; doc.type = b.dataset.t;
   if (!book[doc.id]) doc.autoNo = true;
   if (!TYPES[doc.type].gst) doc.items.forEach((i) => (i.g = 0)); else if (!TYPES[was].gst) doc.items.forEach((i) => (i.g = 18));
@@ -3656,7 +3661,8 @@ async function saveDoc() {
     const key = doc.type + fyOf(doc.date), pre = `${TYPES[doc.type].pre}${fyOf(doc.date)}/`, seq = String(doc.no).startsWith(pre) ? parseInt(doc.no.slice(pre.length), 10) : NaN;
     if (seq >= 1) { co.next[key] = Math.max(num(co.next[key]) || 1, seq + 1); await saveCo(); }
   }
-  if (doc.type !== "quote") doc.items.forEach((it) => delete it.cost); // your costs stay on quotations only, never on bills a client can open
+  if (doc.type !== "quote") doc.items.forEach((it) => delete it.cost);
+  if (doc.type === "receipt") { doc.status = "paid"; if (!doc.paidOn) doc.paidOn = doc.date; } // your costs stay on quotations only, never on bills a client can open
   if (!doc.unsigned && co.sign?.img && !doc.signedAt) doc.signedAt = new Date().toISOString();
   delete doc.unlocked;
   doc.savedAt = new Date().toISOString();
@@ -3685,7 +3691,7 @@ $("#bBook").onclick = () => {
   openDrawer("Saved", `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="bkOut">Back up everything</button><label class="btn" style="cursor:pointer">Restore a backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><div class="msg">${esc(backupNote())}</div>${window.NIS_SYNC ? `<div class="nis-acct"><span>Syncing as <b>${esc(window.NIS_WHO()?.email || "")}</b></span><button class="btn" type="button" id="nisOut">Sign out</button></div>` : ""}
     <input class="inp" id="q" placeholder="Search client, number or project" aria-label="Search">` + (list.length ? `<div id="ql" style="display:grid;gap:8px">${list.map((b) => `<div class="invrow" data-q="${esc((b.client.name + " " + b.no + " " + b.project).toLowerCase())}"><button type="button" class="inv" data-open="${esc(b.id)}">
       <span class="a">${esc(b.client.name || "No client")}</span><span class="c">${money(calc(b).total)}</span>
-      <span class="b">${esc(TYPES[b.type].name)} · ${esc(b.no)} · ${esc(fmtD(b.date))}${b.project ? " · " + esc(b.project) : ""}</span><span class="pill ${esc(b.status)}">${esc(b.status)}</span></button><button type="button" class="del" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete?</span></button></div>`).join("")}</div>`
+      <span class="b">${esc(TYPES[b.type].name)} · ${esc(b.no)} · ${esc(fmtD(b.date))}${b.project ? " · " + esc(b.project) : ""}</span><span class="pill ${b.type === "receipt" ? "paid" : esc(b.status)}">${b.type === "receipt" ? "received" : esc(b.status === "sent" && num(b.part) > 0 ? "part paid" : b.status)}</span></button><button type="button" class="del" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete?</span></button></div>`).join("")}</div>`
     : `<div class="empty"><img src="${IMG["think"]}" alt=""><div>Nothing saved yet. Your invoices, demands and quotes will line up here.</div></div>`));
   $("#bkOut").onclick = backup; if ($("#nisOut")) $("#nisOut").onclick = () => { if (window.NIS_PENDING()) { say("Some changes haven't synced yet. Connect to the internet first, then sign out."); return; } window.NIS_SIGN_OUT(); }; $("#bkIn").onchange = (e) => restore(e.target.files[0]);
   $("#q").oninput = (e) => { const v = e.target.value.toLowerCase(); document.querySelectorAll(".invrow").forEach((x) => (x.hidden = !x.dataset.q.includes(v))); };
@@ -4397,6 +4403,44 @@ function advInPeriod(from, to) { // GSTR-1 Table 11A (received, not adjusted in 
   return { A, B, aTax: r2(A.reduce((s2, x) => s2 + x.gst, 0)), bTax: r2(B.reduce((s2, x) => s2 + x.gst, 0)), aTx: r2(A.reduce((s2, x) => s2 + x.taxable, 0)), bTx: r2(B.reduce((s2, x) => s2 + x.taxable, 0)) };
 }
 
+
+// --- payments, the simple way: one button on the bill, everything else follows ---
+function payCard() {
+  const el = $("#payBox"), b = book[doc.id];
+  if (!b || !["tax", "proforma", "demand"].includes(doc.type) || doc.status === "draft") { el.hidden = true; return; }
+  const v = settleView(doc.id), extra = v.rows.reduce((a, x) => a + x.extra, 0);
+  el.hidden = false;
+  el.innerHTML = `<div class="pc-h"><span>Payments</span><b class="${v.left > 0.5 ? "" : "ok"}">${v.left > 0.5 ? `${money(v.left)} to receive` : "Fully paid"}</b></div>
+    ${v.rows.length ? v.rows.map((x) => `<div class="pc-r"><span>${fmtD(x.r.paidOn || x.r.date)} · ${esc(x.r.no)}${x.r.paidRef ? " · " + esc(x.r.paidRef) : ""}</span><b>${money(x.amt)}</b></div>`).join("") : `<div class="pc-r none">Nothing received yet.</div>`}
+    ${extra > 0.009 ? `<div class="pc-x">${money(extra)} extra is kept as ${esc(doc.client.name || "the client")}'s advance. It comes off their next bill.</div>` : ""}
+    <button type="button" class="btn pc-go ${v.left > 0.5 ? "" : "quiet"}" id="bRecPay">${v.left > 0.5 ? "₹ Record a payment" : "Record another payment"}</button>`;
+  $("#bRecPay").onclick = () => recordPayment(b);
+}
+function recordPayment(bill) {
+  const v = settleView(bill.id), def = Math.max(0, v.left);
+  openDrawer("Record a payment", `<div class="paychq in"><div class="pc-l"><span>Received from</span><b>${esc(bill.client.name || "Client")}</b><em>Against ${esc(TYPES[bill.type].name.toLowerCase())} ${esc(bill.no)} · ${money(calc(bill).net)}</em></div><div class="pc-r"><span>Still to receive</span><b>${money(def)}</b></div></div>
+    <div class="grid2"><div class="fl" style="grid-column:1/-1"><label for="rpA">Amount received (₹)</label><input class="inp big" id="rpA" inputmode="decimal" value="${def || ""}"></div>
+    <div class="fl"><label for="rpD">Received on</label><input class="inp" id="rpD" type="date" value="${todayStr()}"></div>
+    <div class="fl"><label for="rpM">How</label><select class="inp" id="rpM">${["Bank transfer", "UPI", "Cheque"].map((m) => `<option>${m}</option>`).join("")}</select></div>
+    <div class="fl" style="grid-column:1/-1"><label for="rpR">UTR / cheque no.</label><input class="inp" id="rpR"></div></div>
+    <div class="rp-note" id="rpNote"></div>
+    <div class="msg" id="rpMsg"></div><button class="btn red" type="button" id="rpGo" style="width:100%;justify-content:center">Save payment and make receipt</button>`);
+  const note = () => { const a = num($("#rpA").value); $("#rpNote").innerHTML = !a ? "" : a > def + 0.009 ? `<b>${money(r2(a - def))} more than the bill.</b> The bill will be marked paid and the extra kept as ${esc(bill.client.name || "the client")}'s advance, taken off their next bill. GST on the extra is shown on the receipt.` : a < def - 0.5 ? `<b>Part payment.</b> ${money(r2(def - a))} will still be due on this bill.` : `<b>Pays the bill in full.</b>`; };
+  $("#rpA").oninput = note; note();
+  $("#rpGo").onclick = async () => {
+    const a = num($("#rpA").value); if (!(a > 0)) return ($("#rpMsg").textContent = "Enter the amount received.");
+    const r = receiptFor(bill); r.paidOn = $("#rpD").value || todayStr(); r.date = r.paidOn; r.paidRef = [$("#rpM").value === "Bank transfer" ? "" : $("#rpM").value, $("#rpR").value.trim()].filter(Boolean).join(" ");
+    r.items[0].r = String(a); r.items[0].d = receiptLine(r); r.status = "paid";
+    doc = r; dirty = true; closeDrawer(); await saveDoc();
+    const after = settleView(bill.id), mine = after.rows.find((x) => x.r.id === doc.id);
+    openDrawer("Payment saved", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(bill.client.name || "")}</span><b>${money(a)} received</b><em>${after.left > 0.5 ? `${money(after.left)} still due on ${esc(bill.no)}` : `${esc(bill.no)} is fully paid`}${mine?.extra > 0.009 ? ` · ${money(mine.extra)} kept as advance` : ""}</em></div></div>
+      <div class="sub" style="margin-bottom:10px">Receipt ${esc(doc.no)} is ready below. Download it or send it on WhatsApp.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="rpPdf">Download receipt</button><button class="btn" type="button" id="rpBack">Back to the bill</button><button class="btn" type="button" data-close>Done</button></div>`);
+    $("#rpPdf").onclick = () => { closeDrawer(); $("#bPdf").click(); };
+    $("#rpBack").onclick = () => { doc = JSON.parse(JSON.stringify(book[bill.id])); dirty = false; closeDrawer(); render(); };
+  };
+}
+
 // --- GST export for the CA: one Excel file per month (or the whole year) ---
 function gstRows(from, to) {
   const inv = Object.values(book).filter((b) => b.type === "tax" && b.status !== "draft" && b.date >= from && b.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
@@ -4532,7 +4576,7 @@ $("#bPdf").onclick = async () => {
   try { const n = await savePdf(); if (n) say("PDF saved."); } catch (e) { pdfErr(e); }
   finally { btn.disabled = false; btn.textContent = "Download PDF"; }
 };
-$("#waGo").addEventListener("click", () => { if (doc.status === "draft") { doc.status = "sent"; dirty = true; saveDoc(); } }); // opening the chat marks it Sent
+$("#waGo").addEventListener("click", () => { if (doc.status === "draft" && doc.type !== "receipt") { doc.status = "sent"; dirty = true; saveDoc(); } }); // opening the chat marks it Sent
 // WhatsApp can't take a file through a link, so: save the PDF first, then open the chat and attach it there.
 $("#bWa").onclick = async () => {
   const btn = $("#bWa"); btn.disabled = true; btn.textContent = "Saving the PDF…";
@@ -4540,7 +4584,7 @@ $("#bWa").onclick = async () => {
     if (OFFLINE && navigator.canShare) { // phones: share the PDF itself, with the message, straight into WhatsApp
       const p = await makePdf(), file = new File([p.blob], p.name, { type: "application/pdf" });
       if (navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: waText() }); if (doc.status === "draft") { doc.status = "sent"; dirty = true; await saveDoc(); } say("Shared."); }
+        try { await navigator.share({ files: [file], text: waText() }); if (doc.status === "draft" && doc.type !== "receipt") { doc.status = "sent"; dirty = true; await saveDoc(); } say("Shared."); }
         catch (e) { if (e?.name !== "AbortError") say("Couldn't open sharing. Use Download PDF instead."); }
         return;
       }
@@ -4768,6 +4812,16 @@ body.client{background:var(--bg)}
 @media print{.clk{display:none}}
 .advc{margin-top:10px;border:1.5px dashed #1f8f4e;background:color-mix(in srgb,#1f8f4e 8%,transparent);padding:8px 10px;font-size:12.5px}
 .tot .rv{margin-top:10px;border-top:1px dashed #5a504a;padding-top:8px}.tot .rv b{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#e8b4b6;margin-bottom:4px}
+.payc{margin-top:12px;border:1.5px solid #1f8f4e;background:color-mix(in srgb,#1f8f4e 6%,transparent);padding:10px 12px;display:grid;gap:6px}
+.pc-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.pc-h span{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:800;color:var(--sub)}
+.pc-h b{font-size:15px;color:var(--red)}.pc-h b.ok{color:#1f8f4e}
+.pc-r{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;border-top:1px dashed var(--line);padding-top:5px}.pc-r.none{color:var(--sub)}
+.pc-x{font-size:12px;color:#1f6f3e;font-weight:600}
+.pc-go.quiet{background:transparent!important;color:#1f6f3e!important;min-height:38px}
+.pc-go{background:#1f8f4e!important;color:#fff!important;border-color:#1f8f4e!important;justify-content:center;width:100%;min-height:46px;font-weight:700}
+.paychq.in{box-shadow:inset 0 -3px 0 #1f8f4e}
+.inp.big{font-size:22px;font-weight:300;padding:12px}
+.rp-note{font-size:12.5px;margin:8px 0;padding:8px 10px;background:var(--bg);border-left:3px solid #1f8f4e}.rp-note:empty{display:none}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
