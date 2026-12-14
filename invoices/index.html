@@ -3143,6 +3143,7 @@ const DEF_CO = { name: "Nayash Group", addr: "Pune, Maharashtra", gstin: "", pan
 let co = JSON.parse(JSON.stringify(DEF_CO));
 let book = {}; // saved documents by id
 let clients = {}; // saved clients by key
+let pay = {}; // vendor bills to pay, by id
 let doc = blank("tax");
 
 function blank(type) {
@@ -3509,7 +3510,7 @@ const say = (m) => { $("#msg").textContent = m; clearTimeout(say.t); say.t = set
 // --- storage: private to you in this artifact's database, with this browser as a fallback ---
 let db = null, me = null, dirty = false;
 const LS = { get(k, d) { if (window.NIS_CLIENT && /^ng\./.test(k)) return d; try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { if (window.NIS_CLIENT && /^ng\./.test(k)) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-book = LS.get("ng.book", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; co = { ...DEF_CO, ...LS.get("ng.co", {}) };
+pay = LS.get("ng.pay", {}); book = LS.get("ng.book", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; co = { ...DEF_CO, ...LS.get("ng.co", {}) };
 const base = () => `data/users/${me}`;
 async function connect() {
   try { await navigator.storage?.persist?.(); } catch {}
@@ -3525,6 +3526,7 @@ async function connect() {
       const fresh = {}; s.docs.forEach((x) => { const v = x.data(); if (v?.kind === "doc") fresh[x.id] = JSON.parse(JSON.stringify(v.doc)); });
       if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; LS.set("ng.book", book); side(); road(); }
     }, () => clearTimeout(timer));
+    db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); } });
     db.collection(base() + "/lists/clients").onSnapshot((s) => { s.docs.forEach((x) => (clients[x.id] = x.data())); LS.set("ng.clients", clients); fillClients(); });
     db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => (contracts[x.id] = JSON.parse(JSON.stringify(x.data())))); LS.set("ng.contracts", contracts); road(); });
     db.collection(base() + "/lists/settings").onSnapshot((s) => { const c = s.docs.find((x) => x.id === "company"); if (c) { co = { ...DEF_CO, ...c.data() }; LS.set("ng.co", co); render(); } });
@@ -3608,7 +3610,7 @@ async function delDoc(id) {
 }
 function backupNote() { const t = LS.get("ng.backupAt", null); return t ? `Last backup ${fmtD(t.slice(0, 10))}.` : "No backup made yet."; }
 async function backup() {
-  const data = { app: "nayash-invoice-studio", v: 1, at: new Date().toISOString(), co, book, clients, contracts };
+  const data = { app: "nayash-invoice-studio", v: 1, at: new Date().toISOString(), co, book, clients, contracts, pay };
   try { if (await giveFile(`Nayash invoices backup ${todayStr()}.json`, new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }))) { LS.set("ng.backupAt", data.at); say("Backup saved. Keep it somewhere safe, like Google Drive."); } }
   catch (e) { say(e?.code === "declined" ? "Backup cancelled." : "Couldn't save the backup."); }
 }
@@ -3618,11 +3620,12 @@ async function restore(f) {
     const d = JSON.parse(await f.text());
     if (d.app !== "nayash-invoice-studio" || typeof d.book !== "object") throw new Error("not ours");
     const n = Object.keys(d.book).filter((k) => !book[k]).length;
-    book = { ...d.book, ...book }; clients = { ...d.clients, ...clients }; contracts = { ...d.contracts, ...contracts };
+    book = { ...d.book, ...book }; clients = { ...d.clients, ...clients }; contracts = { ...d.contracts, ...contracts }; pay = { ...(d.pay || {}), ...pay }; LS.set("ng.pay", pay);
     if (d.co && !LS.get("ng.co", null)) co = { ...DEF_CO, ...d.co };
     LS.set("ng.book", book); LS.set("ng.clients", clients); LS.set("ng.contracts", contracts); LS.set("ng.co", co);
     if (db) { for (const id of Object.keys(d.book)) try { await db.collection(base()).doc(id).set({ kind: "doc", doc: book[id] }); } catch {}
       for (const c of Object.values(contracts)) try { await db.collection(base() + "/lists/contracts").doc(c.id).set(c); } catch {}
+      for (const v of Object.values(d.pay || {})) try { await db.collection(base() + "/lists/payables").doc(v.id).set(pay[v.id]); } catch {}
       await saveCo(); }
     closeDrawer(); render(); fillClients(); say(`Restored. ${n} document${n === 1 ? "" : "s"} added; anything already here was kept.`);
   } catch { say("That file isn't a Nayash invoice backup."); }
@@ -3787,12 +3790,17 @@ function duesBanner() {
   const el = $("#dues"); if (!el || window.NIS_CLIENT) return;
   const list = owed(), tot = list.reduce((a, o) => a + o.amt, 0), late = list.filter((o) => o.days > 0), week = list.filter((o) => o.days <= 0 && o.days >= -7);
   const who = new Set(list.map((o) => o.b.client.name || "No client")).size;
-  el.innerHTML = list.length ? `<button type="button" class="dues" id="bDues">
+  const P = toPay(), ptot = P.reduce((a, o) => a + o.bal, 0), plate = P.filter((o) => o.days > 0), pweek = P.filter((o) => o.days <= 0 && o.days >= -7), vend = new Set(P.map((o) => o.v.vendor.name)).size;
+  el.innerHTML = `<div class="dues2">${list.length ? `<button type="button" class="dues" id="bDues">
       <span class="dk">To collect</span><b class="dt">${lakh(tot)}</b><span class="dw">${who} client${who > 1 ? "s" : ""} · ${list.length} bill${list.length > 1 ? "s" : ""}</span>
       ${late.length ? `<span class="dl"><i></i>${lakh(late.reduce((a, o) => a + o.amt, 0))} overdue</span>` : ""}${week.length ? `<span class="dn">${lakh(week.reduce((a, o) => a + o.amt, 0))} due this week</span>` : ""}
       <span class="dgo">See who owes ›</span></button>`
-    : `<div class="dues ok"><span class="dk">To collect</span><b class="dt">₹0</b><span class="dw">Every bill you've sent is paid.</span></div>`;
+    : `<div class="dues ok"><span class="dk">To collect</span><b class="dt">₹0</b><span class="dw">Every bill you've sent is paid.</span></div>`}
+    <button type="button" class="dues pay ${P.length ? "" : "ok"}" id="bPay"><span class="dk">To pay</span><b class="dt">${lakh(ptot)}</b><span class="dw">${P.length ? `${vend} vendor${vend > 1 ? "s" : ""} · ${P.length} bill${P.length > 1 ? "s" : ""}` : "No vendor bills waiting."}</span>
+      ${plate.length ? `<span class="dl"><i></i>${lakh(plate.reduce((a, o) => a + o.bal, 0))} overdue</span>` : ""}${pweek.length ? `<span class="dn">${lakh(pweek.reduce((a, o) => a + o.bal, 0))} due this week</span>` : ""}
+      <span class="dgo">${P.length ? "Vendor bills ›" : "+ Add a bill"}</span></button></div>`;
   if ($("#bDues")) $("#bDues").onclick = openDues;
+  $("#bPay").onclick = () => openPay();
 }
 async function openDues() {
   const list = owed(), groups = {};
@@ -3818,6 +3826,95 @@ async function openDues() {
     const o = e.target.closest("[data-open]"); if (!o) return;
     if (dirty && !confirmLeave()) return;
     doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false; closeDrawer(); render();
+  };
+}
+
+
+// --- vendor bills: what Nayash has to pay, part payments included ---
+const CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Transport", "Site expenses", "Office", "Other"];
+const MODES = ["Bank transfer", "UPI", "Cheque", "Cash"];
+const paidOf = (v) => (v.pays || []).reduce((a, x) => a + num(x.amt), 0);
+function toPay(all) {
+  const t = new Date(todayStr() + "T12:00:00");
+  return Object.values(pay).map((v) => { const bal = r2(num(v.amount) - paidOf(v)); return { v, bal, paid: paidOf(v), days: v.due ? Math.round((t - new Date(v.due + "T12:00:00")) / 864e5) : 0 }; })
+    .filter((o) => all || o.bal > 0.009).sort((a, b) => (b.bal > 0.009) - (a.bal > 0.009) || b.days - a.days || b.bal - a.bal);
+}
+async function savePay(v) { pay[v.id] = v; LS.set("ng.pay", pay); if (db) try { await db.collection(base() + "/lists/payables").doc(v.id).set(v); } catch { say("Saved on this device. It will sync when you're back online."); } duesBanner(); }
+async function delPay(id) { delete pay[id]; LS.set("ng.pay", pay); if (db) try { await db.collection(base() + "/lists/payables").doc(id).delete(); } catch {} duesBanner(); }
+const projName = (cid) => (cid && contracts[cid]?.title) || "General / office";
+function openPay(filter = { proj: "", paid: false }) {
+  const all = toPay(true), open = all.filter((o) => o.bal > 0.009), done = all.filter((o) => o.bal <= 0.009);
+  const shown = (filter.paid ? all : open).filter((o) => !filter.proj || (o.v.contractId || "") === filter.proj);
+  const tot = open.reduce((a, o) => a + o.bal, 0), byProj = {};
+  all.forEach((o) => { const k = o.v.contractId || ""; const P = (byProj[k] = byProj[k] || { billed: 0, bal: 0 }); P.billed += num(o.v.amount); P.bal += o.bal; });
+  const groups = {}; shown.forEach((o) => (groups[o.v.vendor.name] = groups[o.v.vendor.name] || []).push(o));
+  const tag = (o) => o.bal <= 0.009 ? `<span class="tg pd">Paid</span>` : `${o.paid ? `<span class="tg pt">Part paid · ${money(o.paid)}</span>` : ""}<span class="tg">${dueWord(o)}</span>`;
+  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length} bill${open.length === 1 ? "" : "s"} not fully paid</em></div><button class="btn red" type="button" id="pAdd">+ Add bill</button></div>
+    ${Object.keys(byProj).length ? `<div class="pj">${Object.entries(byProj).map(([k, P]) => `<button type="button" data-proj="${esc(k)}" aria-pressed="${filter.proj === k}"><b>${esc(projName(k))}</b><span>${lakh(P.billed)} billed · ${P.bal > 0.009 ? lakh(P.bal) + " to pay" : "all paid"}</span></button>`).join("")}</div>` : ""}
+    ${shown.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.bal, 0))}</span></header>
+      ${os.map((o) => `<div class="dz-r ${o.bal <= 0.009 ? "done" : o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">Bill ${esc(o.v.no || "—")} · ${fmtD(o.v.date)} · ${esc(o.v.cat || "Other")} · ${esc(projName(o.v.contractId))}</span><b>${money(num(o.v.amount))}${o.paid && o.bal > 0.009 ? ` <small>· ${money(o.bal)} left</small>` : ""}</b>${tag(o)}</div>
+        <div class="dz-a">${o.bal > 0.009 ? `<button class="btn red" type="button" data-payit="${esc(o.v.id)}">Pay</button>` : ""}<button class="btn" type="button" data-edit="${esc(o.v.id)}">Edit</button></div></div>`).join("")}</section>`).join("")
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>${Object.keys(pay).length ? "Nothing left to pay here." : "No vendor bills yet. Add one when a bill comes in, and it'll sit here until it's paid."}</div></div>`}
+    ${done.length ? `<button type="button" class="btn" id="pShowPaid" style="width:100%;justify-content:center">${filter.paid ? "Hide paid bills" : `Show paid bills (${done.length})`}</button>` : ""}`);
+  $("#pAdd").onclick = () => payForm();
+  if ($("#pShowPaid")) $("#pShowPaid").onclick = () => openPay({ ...filter, paid: !filter.paid });
+  $("#dBody").onclick = (e) => {
+    const pj = e.target.closest("[data-proj]"); if (pj) return openPay({ ...filter, proj: filter.proj === pj.dataset.proj ? "" : pj.dataset.proj });
+    const p = e.target.closest("[data-payit]"); if (p) return payNow(pay[p.dataset.payit]);
+    const ed = e.target.closest("[data-edit]"); if (ed) return payForm(pay[ed.dataset.edit]);
+  };
+}
+function payForm(v0) {
+  const v = v0 ? JSON.parse(JSON.stringify(v0)) : { id: "p" + uid(), vendor: { name: "", phone: "", gstin: "" }, no: "", date: todayStr(), due: addDays(todayStr(), 30), amount: "", gst: "", contractId: roadK && contracts[roadK] ? roadK : "", cat: "Material", note: "", pays: [] };
+  const vendors = {}; Object.values(pay).forEach((x) => (vendors[x.vendor.name.toLowerCase()] = x.vendor));
+  const f = (id, l, val, ph = "", type = "text", full) => `<div class="fl" ${full ? 'style="grid-column:1/-1"' : ""}><label for="${id}">${esc(l)}</label><input class="inp" id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}" ${type === "text" && /Amt|Gst/.test(id) ? 'inputmode="decimal"' : ""}></div>`;
+  openDrawer(v0 ? "Edit vendor bill" : "Add a vendor bill", `<div class="bill-slip"><div class="bs-top"><span>Vendor bill</span><img src="${nayoPic("blueprint")}" alt=""></div>
+    <div class="grid2">${f("pV", "Vendor", v.vendor.name, "Shree Plywood & Hardware", "text", 1)}${f("pPh", "Vendor WhatsApp", v.vendor.phone)}${f("pG", "Vendor GSTIN", v.vendor.gstin, "For GST input credit")}
+    ${f("pNo", "Their bill no.", v.no, "SPH/1182")}${f("pD", "Bill date", v.date, "", "date")}
+    ${f("pAmt", "Amount incl. GST (₹)", v.amount)}${f("pGst", "GST in it (₹)", v.gst, "Optional")}
+    ${f("pDue", "Pay by", v.due, "", "date")}
+    <div class="fl"><label for="pC">Category</label><select class="inp" id="pC">${CATS.map((c) => `<option ${c === v.cat ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+    <div class="fl" style="grid-column:1/-1"><label for="pP">For project</label><select class="inp" id="pP"><option value="">General / office</option>${Object.values(contracts).map((c) => `<option value="${esc(c.id)}" ${c.id === v.contractId ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
+    <div class="fl" style="grid-column:1/-1"><label for="pN">Note</label><input class="inp" id="pN" value="${esc(v.note)}" placeholder="18 mm BWP ply, 40 sheets"></div></div></div>
+    ${(v.pays || []).length ? `<div class="sub" style="margin-top:10px"><b>Payments made</b>${v.pays.map((x) => `<div class="pay-ln"><span>${fmtD(x.date)} · ${esc(x.mode)}${x.ref ? " · " + esc(x.ref) : ""}</span><b>${money(num(x.amt))}</b><button type="button" class="lnk" data-unpay="${esc(x.id)}">Remove</button></div>`).join("")}</div>` : ""}
+    <div class="msg" id="pMsg"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="pGo">Save bill</button>${v0 ? `<button class="btn" type="button" id="pDel">Delete bill</button>` : ""}<button class="btn" type="button" id="pBack">Back</button></div>`);
+  $("#pV").setAttribute("list", "vendorList"); let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); }
+  dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
+  $("#pV").onchange = () => { const k = vendors[$("#pV").value.trim().toLowerCase()]; if (k) { if (!$("#pPh").value) $("#pPh").value = k.phone || ""; if (!$("#pG").value) $("#pG").value = k.gstin || ""; } };
+  $("#pD").onchange = () => { if (!v0) $("#pDue").value = addDays($("#pD").value, 30); };
+  $("#pBack").onclick = () => openPay();
+  $("#dBody").onclick = async (e) => { const u = e.target.closest("[data-unpay]"); if (!u) return; v.pays = v.pays.filter((x) => x.id !== u.dataset.unpay); await savePay(v); payForm(v); say("Payment removed."); };
+  $("#pGo").onclick = async () => {
+    v.vendor = { name: $("#pV").value.trim(), phone: $("#pPh").value.trim(), gstin: $("#pG").value.trim().toUpperCase() };
+    v.no = $("#pNo").value.trim(); v.date = $("#pD").value || todayStr(); v.due = $("#pDue").value || v.date; v.amount = num($("#pAmt").value); v.gst = num($("#pGst").value) || "";
+    v.cat = $("#pC").value; v.contractId = $("#pP").value; v.note = $("#pN").value.trim();
+    if (!v.vendor.name) return ($("#pMsg").textContent = "Add the vendor's name.");
+    if (!(v.amount > 0)) return ($("#pMsg").textContent = "Add the bill amount.");
+    if (num(v.gst) >= v.amount) return ($("#pMsg").textContent = "GST should be the part of the amount that is tax.");
+    const dup = Object.values(pay).find((x) => x.id !== v.id && v.no && x.no.toLowerCase() === v.no.toLowerCase() && x.vendor.name.toLowerCase() === v.vendor.name.toLowerCase());
+    if (dup) return ($("#pMsg").textContent = `Bill ${v.no} from ${v.vendor.name} is already added.`);
+    await savePay(v); openPay(); say(`Bill from ${v.vendor.name} saved.`);
+  };
+  if ($("#pDel")) { let armed = false; $("#pDel").onclick = async () => { if (!armed) { armed = true; $("#pDel").textContent = "Tap again to delete"; $("#pDel").classList.add("red"); setTimeout(() => { armed = false; if ($("#pDel")) { $("#pDel").textContent = "Delete bill"; $("#pDel").classList.remove("red"); } }, 4000); return; } await delPay(v.id); openPay(); say("Bill deleted."); }; }
+}
+function payNow(v) {
+  const bal = r2(num(v.amount) - paidOf(v));
+  openDrawer("Pay " + v.vendor.name, `<div class="paychq"><div class="pc-l"><span>Pay to</span><b>${esc(v.vendor.name)}</b><em>Bill ${esc(v.no || "—")} · ${fmtD(v.date)} · ${esc(projName(v.contractId))}</em></div><div class="pc-r"><span>Left to pay</span><b>${money(bal)}</b></div></div>
+    <div class="grid2"><div class="fl"><label for="yA">Amount paid now (₹)</label><input class="inp" id="yA" inputmode="decimal" value="${bal}"></div><div class="fl"><label for="yD">Paid on</label><input class="inp" id="yD" type="date" value="${todayStr()}"></div>
+    <div class="fl"><label for="yM">How</label><select class="inp" id="yM">${MODES.map((m) => `<option>${m}</option>`).join("")}</select></div><div class="fl"><label for="yR">UTR / cheque no.</label><input class="inp" id="yR"></div></div>
+    <div class="msg" id="yMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="yGo">Record payment</button><button class="btn" type="button" id="yBack">Back</button></div>`);
+  $("#yBack").onclick = () => openPay();
+  $("#yGo").onclick = async () => {
+    const a = num($("#yA").value); if (!(a > 0)) return ($("#yMsg").textContent = "Enter the amount paid.");
+    if (a > bal + 0.009) return ($("#yMsg").textContent = `That's more than the ${money(bal)} left on this bill.`);
+    const x = { id: uid(), amt: a, date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
+    v.pays = [...(v.pays || []), x]; await savePay(v);
+    const left = r2(num(v.amount) - paidOf(v)), ph = String(v.vendor.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
+    const msg = `Dear ${v.vendor.name},\n\nWe have paid ${money(a)} against your bill ${v.no || ""} dated ${fmtD(v.date)}, by ${x.mode.toLowerCase()}${x.ref ? ` (ref. ${x.ref})` : ""} on ${fmtD(x.date)}.${left > 0.009 ? ` ${money(left)} remains on this bill.` : " This bill is now fully paid."}\n\nRegards,\nNayash Group`;
+    openDrawer("Payment recorded", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(v.vendor.name)}</span><b>${money(a)} paid</b><em>${left > 0.009 ? money(left) + " still to pay on this bill" : "This bill is fully paid"}</em></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Tell ${esc(v.vendor.name.split(" ")[0])} on WhatsApp</a><button class="btn" type="button" id="yDone">Back to bills</button></div>`);
+    $("#yDone").onclick = () => openPay();
   };
 }
 
@@ -3878,17 +3975,21 @@ function gstFile(label, from, to) {
     { name: "HSN-SAC summary", w: [12, 40, 8, 10, 10, 14, 8, 14, 12, 12, 12], rows: [["SAC / HSN", "Description", "To", "UQC", "Total qty", "Total value", "Rate %", "Taxable value", "IGST", "CGST", "SGST"], ...G.hsn.map((h) => [h.sac, h.desc, h.to, "OTH", h.q, r2(h.val), h.g, r2(h.tx), r2(h.i), r2(h.c), r2(h.c)])] },
     { name: "Invoices", w: [18, 14, 26, 20, 24, 14, 14, 12, 12, 12, 14, 10], rows: [["Invoice number", "Date", "Client", "GSTIN", "Project", "Taxable value", "CGST", "SGST", "IGST", "Round off", "Invoice value", "Status"], ...G.inv.map((b) => { const c = calc(b); return [b.no, fmtD(b.date), b.client.name || "", String(b.client.gstin || "").toUpperCase(), b.project || "", c.taxable, c.cgst, c.sgst, c.igst, c.round, c.total, b.status === "paid" ? "Paid" : "Sent"]; })] },
   ];
-  return { blob: xlsx(sheets), count: S.n };
+  const buys = Object.values(pay).filter((v) => v.date >= from && v.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
+  const itc = buys.reduce((a, v) => a + num(v.gst), 0);
+  sheets[0].rows.splice(10, 0, ["Vendor bills (purchases)", buys.length], ["GST on purchases (input credit, if eligible)", r2(itc)]);
+  sheets.push({ name: "Purchases (ITC)", w: [20, 28, 18, 14, 16, 14, 20, 24, 12], rows: [["Vendor GSTIN", "Vendor", "Bill number", "Bill date", "Bill value", "GST in bill", "Category", "Project", "Paid"], ...buys.map((v) => [v.vendor.gstin || "", v.vendor.name, v.no || "", fmtD(v.date), num(v.amount), num(v.gst) || "", v.cat || "", projName(v.contractId), paidOf(v) >= num(v.amount) - 0.009 ? "Yes" : paidOf(v) ? "Part" : "No"])] });
+  return { blob: xlsx(sheets), count: S.n + buys.length };
 }
 $("#bGst").onclick = () => {
   const fy = fyOf(todayStr()), y0 = 2000 + +fy.slice(0, 2), months = [];
   for (let i = 0; i < 12; i++) { const m = (3 + i) % 12, y = y0 + (3 + i >= 12 ? 1 : 0), from = `${y}-${String(m + 1).padStart(2, "0")}-01`, to = `${y}-${String(m + 1).padStart(2, "0")}-${new Date(y, m + 1, 0).getDate()}`; months.push({ from, to, label: new Date(y, m, 15).toLocaleDateString("en-IN", { month: "long", year: "numeric" }), short: new Date(y, m, 15).toLocaleDateString("en-IN", { month: "short" }) }); }
   const cur = todayStr().slice(0, 7);
-  openDrawer("GST for your CA", `<div class="dz-hd"><img src="${nayoPic("stamp-show")}" alt=""><div><span>Financial year 20${fy}</span><b>Pick a month</b><em>One Excel file: B2B, B2C, SAC summary and every invoice.</em></div></div>
+  openDrawer("GST for your CA", `<div class="dz-hd"><img src="${nayoPic("stamp-show")}" alt=""><div><span>Financial year 20${fy}</span><b>Pick a month</b><em>One Excel file: B2B, B2C, SAC summary, every invoice, and vendor bills for input credit.</em></div></div>
     <div class="gm">${months.map((m, i) => { const G = gstRows(m.from, m.to); const future = m.from.slice(0, 7) > cur; return `<button type="button" class="gm-t ${m.from.slice(0, 7) === cur ? "now" : ""}" data-m="${i}" ${future ? "disabled" : ""}><span class="mn">${m.short}</span><b>${G.sum.n ? lakh(G.sum.c + G.sum.s + G.sum.i) : "—"}</b><span class="ct">${G.sum.n ? `${G.sum.n} invoice${G.sum.n > 1 ? "s" : ""}` : future ? "Ahead" : "None"}</span></button>`; }).join("")}</div>
     <button type="button" class="btn" id="gYear" style="width:100%;justify-content:center;margin-top:10px">Whole year so far</button>
     <div class="sub" style="margin-top:8px">Only tax invoices marked Sent or Paid go in. ${co.gstin ? "" : "Add your GSTIN under <b>Your details</b> so it prints on the summary."}</div>`);
-  const go = async (label, from, to) => { const f = gstFile(label, from, to); if (!f.count) { say(`No tax invoices in ${label}.`); return; } try { await giveFile(`Nayash GST ${label}.xlsx`, f.blob); say(`GST file for ${label} ready: ${f.count} invoice${f.count > 1 ? "s" : ""}.`); } catch (e) { pdfErr(e); } };
+  const go = async (label, from, to) => { const f = gstFile(label, from, to); if (!f.count) { say(`No tax invoices or vendor bills in ${label}.`); return; } try { await giveFile(`Nayash GST ${label}.xlsx`, f.blob); say(`GST file for ${label} ready: ${f.count} invoice${f.count > 1 ? "s" : ""}.`); } catch (e) { pdfErr(e); } };
   $("#dBody").querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { const m = months[+b.dataset.m]; go(m.label, m.from, m.to); }));
   $("#gYear").onclick = () => go(`FY 20${fy}`, months[0].from, todayStr());
 };
@@ -4065,6 +4166,30 @@ body.client{background:var(--bg)}
 .gm-t.now{box-shadow:inset 0 -3px 0 var(--red)}.gm-t:disabled{opacity:.4}
 .gm-t:not(:disabled):hover{background:var(--char);color:#fff}.gm-t:not(:disabled):hover .mn,.gm-t:not(:disabled):hover .ct{color:#c9bfb6}
 .cl-url{display:flex;gap:8px}
+.dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
+@media(max-width:900px){.dues2{grid-template-columns:1fr}}
+.dues.pay{background:var(--char);grid-template-columns:auto auto 1fr;grid-template-areas:"k t w" "k t l" "k t n" "k go go";box-shadow:inset 4px 0 0 var(--red)}
+.dues.pay .dgo{justify-self:start;margin-top:6px}
+.dues.pay.ok{grid-template-areas:"k t w" "k go go"}
+@media(max-width:560px){.dues.pay,.dues.pay.ok{grid-template-columns:auto 1fr;grid-template-areas:"k t" "k w" "k l" "k n" "k go"}}
+.dz-hd.pay{flex-wrap:wrap}.dz-hd.pay .btn{margin-left:auto}
+.pj{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.pj button{flex:0 0 auto;border:1px solid var(--line);background:var(--chip);padding:8px 12px;text-align:left;display:grid;gap:1px;color:var(--ink)}
+.pj button b{font-size:12.5px;font-weight:700}.pj button span{font-size:11px;color:var(--sub)}
+.pj button[aria-pressed=true]{background:var(--char);color:#fff}.pj button[aria-pressed=true] span{color:#c9bfb6}
+.dz-r.done{opacity:.6}.dz-i small{font-weight:400;color:var(--sub)}
+.dz-i .tg.pd{color:#1f8f4e}.dz-i .tg.pt{color:#b07a12}
+.bill-slip{border:1px solid var(--line);background:var(--chip);padding:12px 14px 14px;position:relative;
+ background-image:radial-gradient(circle at 0 18px,var(--bg) 6px,transparent 6.5px),radial-gradient(circle at 100% 18px,var(--bg) 6px,transparent 6.5px)}
+.bs-top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:10px}
+.bs-top span{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;font-weight:800;color:var(--red)}.bs-top img{height:46px;margin:-14px 0 -8px}
+.pay-ln{display:flex;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0;font-size:13px}
+.lnk{border:0;background:none;color:var(--red);font-weight:700;font-size:12px;padding:4px}
+.paychq{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--char);color:#fff;padding:14px 16px;margin-bottom:12px;
+ background-image:repeating-linear-gradient(135deg,transparent 0 18px,rgba(255,255,255,.04) 18px 19px);box-shadow:inset 0 -3px 0 var(--red)}
+.paychq span{display:block;font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}
+.paychq .pc-l b{display:block;font-size:18px;font-weight:400}.paychq em{font-style:normal;font-size:12px;color:#a99d92}
+.paychq .pc-r{text-align:right}.paychq .pc-r b{font-weight:200;font-size:30px;letter-spacing:-.8px}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);margin-bottom:12px}
 .kinds button{border:0;background:var(--chip);padding:12px 14px;text-align:left;display:grid;gap:2px;position:relative;color:var(--ink)}
 .kinds button+button{border-left:1px dashed var(--line)}
