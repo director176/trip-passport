@@ -229,6 +229,7 @@ select.f{appearance:none;cursor:pointer}
       <h3>This document</h3>
       <div class="big" id="sTotal">₹0</div>
       <div class="sub" id="sWords"></div>
+      <div class="qm" id="qMargin" hidden></div>
       <div style="margin-top:12px" class="seg" id="status" role="group" aria-label="Status">
         <button type="button" data-s="draft">Draft</button><button type="button" data-s="sent">Sent</button><button type="button" data-s="paid">Paid</button>
       </div>
@@ -239,6 +240,8 @@ select.f{appearance:none;cursor:pointer}
       <label class="sw" style="margin-top:8px"><input type="checkbox" id="incl"> Rates include GST</label>
       <label class="sw"><input type="checkbox" id="tdsOn"> Show TDS by client</label>
       <div id="tdsBox" hidden><input class="inp" id="tdsPct" inputmode="decimal" placeholder="TDS % (e.g. 2)" aria-label="TDS percent"></div>
+      <label class="sw"><input type="checkbox" id="retOn"> Client holds back retention</label>
+      <div id="retBox" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input class="inp" id="retPct" inputmode="decimal" placeholder="Retention %" aria-label="Retention percent"><input class="inp" id="retBy" type="date" aria-label="Retention released by"></div>
       <button class="btn wa" id="bWa" type="button" style="margin-top:10px">Send on WhatsApp</button>
       <div class="waStep" id="waStep" hidden>
         <div class="wl"><b>1</b><span>PDF saved: <em id="waFile"></em></span></div>
@@ -3102,6 +3105,7 @@ const PRESETS = [
   { l: "Interior design fee", d: "Interior design fee", sac: "998391", u: "sq ft", g: 18 },
   { l: "Turnkey works", d: "Turnkey interior works", sac: "995411", u: "lot", g: 18 },
   { l: "Stage % of contract", stage: true },
+  { l: "From rate book", rb: true },
   { l: "Site supervision", d: "Site supervision and project management", sac: "998391", u: "month", g: 18 },
   { l: "Material supply", d: "Supply of materials", sac: "", u: "nos", g: 18 },
   { l: "Blank line", d: "", sac: "", u: "", g: 18 },
@@ -3160,8 +3164,8 @@ function calc(d) {
   let gst = 0; const byRate = {};
   lines.forEach((l) => { const t = l.taxable * k * l.g / 100; gst += t; byRate[l.g] = (byRate[l.g] || 0) + t; });
   const taxable = sub - disc, exact = r2(r2(taxable) + r2(gst)), total = d.contractId ? exact : Math.round(exact), round = total - exact; // contract stages bill to the paisa, as in Schedule D
-  const tds = d.tds ? r2(taxable * num(d.tdsPct) / 100) : 0;
-  return { lines, sub: r2(sub), disc: r2(disc), taxable: r2(taxable), gst: r2(gst), cgst: intra ? r2(gst / 2) : 0, sgst: intra ? r2(gst - r2(gst / 2)) : 0, igst: intra ? 0 : r2(gst), intra, round: r2(round), total, tds, net: r2(total - tds) };
+  const tds = d.tds ? r2(taxable * num(d.tdsPct) / 100) : 0, ret = num(d.retPct) > 0 && T.gst ? r2(total * num(d.retPct) / 100) : 0;
+  return { lines, sub: r2(sub), disc: r2(disc), taxable: r2(taxable), gst: r2(gst), cgst: intra ? r2(gst / 2) : 0, sgst: intra ? r2(gst - r2(gst / 2)) : 0, igst: intra ? 0 : r2(gst), intra, round: r2(round), total, tds, ret, net: r2(total - tds - ret) };
 }
 const nextNo = (type) => { const fy = fyOf(doc.date), key = type + fy, used = Object.values(book).filter((b) => b.type === type && b.no).map((b) => parseInt(String(b.no).split("/").pop(), 10) || 0);
   return `${TYPES[type].pre}${fy}/${String(Math.max(num(co.next[key]) || 1, (used.length ? Math.max(...used) : 0) + 1)).padStart(3, "0")}`; };
@@ -3241,7 +3245,10 @@ function totRows(d, c, edit) {
     if (!d.contractId) h += R("Round off", (c.round >= 0 ? "+ " : "− ") + inr(Math.abs(c.round)), "tR");
   }
   h += `<div class="g"><span>${d.type === "receipt" ? "RECEIVED" : "TOTAL"}</span><b id="tTot">${money(c.total)}</b></div>`;
-  if (d.tds && T.gst) h += `<div class="net"><span>Less TDS ${esc(d.tdsPct)}% · net receivable</span><span id="tNet">${inr(c.net)}</span></div>`;
+  const less = [];
+  if (d.tds && T.gst) less.push([`Less TDS ${esc(d.tdsPct)}% (deducted by client)`, c.tds]);
+  if (c.ret) less.push([`Less retention ${esc(String(d.retPct))}% (held${d.retBy ? " till " + fmtD(d.retBy) : ""})`, c.ret]);
+  if (less.length) h += less.map(([l, v]) => `<div class="less"><span>${l}</span><span>− ${inr(v)}</span></div>`).join("") + `<div class="net"><span>Payable now</span><span id="tNet">${inr(c.net)}</span></div>`;
   return h;
 }
 function qrSvg(text) {
@@ -3286,6 +3293,7 @@ paper.addEventListener("click", (e) => {
   const ad = e.target.closest("[data-add]"); if (ad) {
     const p = PRESETS[+ad.dataset.add];
     if (p.stage) { stageDialog(); return; }
+    if (p.rb) { rbQuote(); return; }
     doc.items.push({ d: p.d, sac: p.sac, q: "1", u: p.u, r: "", g: TYPES[doc.type].gst ? p.g : 0 });
     dirty = true; render(); const f = paper.querySelector(`[data-k="items.${doc.items.length - 1}.${p.d ? "r" : "d"}"]`); f?.focus();
   }
@@ -3339,9 +3347,9 @@ function stops(k) {
     lines: () => [{ d: `Variation order ${v.no}: ${v.desc}\n50% ${h === "a" ? "on signing the variation order" : "on completion of the work"}${isDesign(k) ? "" : " (clause 7.3)"}`, sac: isDesign(k) ? k.sacD : k.sacT, q: "1", u: "", r: String(r2(num(v.amount) / 2)), g: 18, inc: true }] })));
   return out;
 }
-function receivedOf(docs) {
+function receivedOf(docs, cash) {
   const keys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String), taxKeys = new Set(docs.filter((b) => b.type === "tax").flatMap(keys));
-  return docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => a + calc(b).total, 0);
+  return docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => { const c = calc(b); return a + c.total - (b.retPaidOn ? 0 : c.ret) - (cash ? c.tds : 0); }, 0);
 }
 function interestDue(k) {
   return ofContract(k).filter((b) => b.type === "tax" && b.status !== "paid" && b.due && todayStr() > addDays(b.due, 15)).map((b) => {
@@ -3352,7 +3360,7 @@ function interestDue(k) {
 function road() {
   if (window.NIS_CLIENT) return;
   const el = $("#road"), k = contracts[roadK] || contracts.c1402, m = kMoney(k);
-  const st = stops(k), done = ofContract(k).filter((b) => b.type === "tax");
+  const st = stops(k), done = ofContract(k).filter((b) => b.type === "tax" && b.status !== "draft");
   const billed = done.reduce((a, b) => a + calc(b).total, 0), paid = receivedOf(ofContract(k));
   const voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum, late = interestDue(k);
   el.innerHTML = `<section class="road" aria-label="Contract payment schedule">
@@ -3365,6 +3373,8 @@ function road() {
       const lock = combine && s2.doc;
       return `<button type="button" class="stop ${on ? "on" : ""} ${combine ? "pickable" : ""}" data-stop="${esc(x.key)}" ${lock ? 'disabled title="Already billed"' : ""} ${combine ? `aria-pressed="${on}"` : ""}>${combine && !lock ? `<span class="tick">${on ? "✓" : ""}</span>` : ""}<span class="n">${esc(x.n)}</span><span class="nm">${esc(x.name)}</span><span class="amt">${inr(x.amt, 2)}</span><span class="st ${s2.cls}">${s2.label}</span>${s2.cls === "paid" ? '<span class="bar" style="width:100%"></span>' : ""}</button>`; }).join("")}</div>
     <div class="sum"><div><b>${lakh(price)}</b><span>Contract incl. GST</span></div><div><b>${lakh(billed)}</b><span>Invoiced</span></div><div><b>${lakh(paid)}</b><span>Received</span></div><div><b>${lakh(price - paid)}</b><span>Balance</span></div></div>
+    ${(() => { const P = profitOf(k); const lead = P.projPct != null ? { k: "Profit at the end", v: P.projMargin, sub: `${P.projPct}% on budget${P.projPct < P.target - 5 ? ` · target ${P.target}%` : ""}`, bad: P.projPct < P.target - 5 } : { k: "Profit so far", v: P.margin, sub: P.rev ? (P.margin >= -P.rev ? `${Math.round(P.margin / P.rev * 100)}% of billed work` : "spent more than billed so far") : "nothing billed yet", bad: P.margin < 0 };
+      return `<button type="button" class="pl" data-k="+profit"><span class="pl-k">${lead.k}</span><b class="${lead.bad ? "neg" : ""}">${lead.v < 0 ? "−" : ""}${lakh(Math.abs(lead.v))}</b><span class="pl-s">${lead.sub}</span><span class="pl-s">Billed ${lakh(P.rev)} · spent ${lakh(P.cost)}</span>${P.extraCost ? `<span class="pl-w">${lakh(P.extraCost)} extras not billed</span>` : ""}${P.cash < 0 ? `<span class="pl-w">Funding ${lakh(-P.cash)} from your own pocket</span>` : `<span class="pl-c">Cash from this project ${lakh(P.cash)}</span>`}<span class="pl-go">All projects ›</span></button>`; })()}
     ${late.length ? `<div class="late"><p>${late.map((x) => `${esc(x.b.no)} is ${x.days} days past due: interest at 1.5% a month comes to ${inr(x.amt, 0)}`).join(" · ")}</p><button type="button" data-k="+int">Bill the interest</button></div>` : ""}
   </section>`;
 }
@@ -3376,6 +3386,7 @@ $("#road").addEventListener("click", (e) => {
     if (v === "+edit") return contractForm(k);
     if (v === "+vo") return voForm(k);
     if (v === "+client") return clientLink(k);
+    if (v === "+profit") return openProfit(k.id);
     if (v === "+comb") { combine = !combine; picked = []; road(); return; }
     if (v === "+go") {
       if (dirty && !confirmLeave()) return;
@@ -3397,6 +3408,7 @@ $("#road").addEventListener("click", (e) => {
 });
 function fromContract(k, stage, items) {
   const d = blank("tax"); d.contractId = k.id; d.stage = stage; d.client = { ...k.client }; d.project = k.title; d.items = items; d.terms = CONTRACT_TERMS(k); d.due = addDays(d.date, 7);
+  if (num(k.retPct) > 0) { d.retPct = k.retPct; d.retBy = k.retBy || ""; } if (num(k.tdsPct) > 0) { d.tds = true; d.tdsPct = String(k.tdsPct); }
   return d;
 }
 function contractForm(k, c0) {
@@ -3409,18 +3421,34 @@ function contractForm(k, c0) {
     <div class="grid2">${f("kT", "Flat / project", c.title, "Flat 603, Sai Aura", 1)}${f("kN", "Client", c.client.name, "Mr. …", 1)}
     <div class="fl" style="grid-column:1/-1"><label for="kA">Client address</label><textarea class="inp" id="kA" rows="2">${esc(c.client.addr)}</textarea></div>
     ${f("kP", "Client WhatsApp", c.client.phone)}${f("kG", "Client GSTIN", c.client.gstin, "If any")}${f("kAr", "Area (sq ft)", c.area || "", dz ? "Optional with a fixed fee" : "")}${dz ? "" : f("kR", "Turnkey ₹/sq ft (incl. GST)", c.rate)}${f("kD", "Design ₹/sq ft (+ GST)", c.drate)}${dz ? f("kF", "Or a fixed design fee ₹ (+ GST)", c.dfix || "", "Leave blank to use ₹/sq ft") : ""}
-    <div class="fl"><label for="kS">Agreement signed on</label><input class="inp" id="kS" type="date" value="${esc(c.signed)}"></div>${f("kAg", "Agreement name", c.agreement || agDef, "", 1)}</div>
+    <div class="fl"><label for="kS">Agreement signed on</label><input class="inp" id="kS" type="date" value="${esc(c.signed)}"></div>
+    <div class="fl"><label for="kTd">Client deducts TDS %</label><input class="inp" id="kTd" inputmode="decimal" value="${esc(c.tdsPct || "")}" placeholder="None"></div>
+    <div class="fl"><label for="kRt">Client holds retention %</label><input class="inp" id="kRt" inputmode="decimal" value="${esc(c.retPct || "")}" placeholder="None"></div>
+    <div class="fl"><label for="kRb">Retention released by</label><input class="inp" id="kRb" type="date" value="${esc(c.retBy || "")}"></div>${f("kAg", "Agreement name", c.agreement || agDef, "", 1)}</div>
     ${dz ? "" : `<label class="sw"><input type="checkbox" id="kSplit" ${c.splitDesign !== false ? "checked" : ""}> Bill the design fee on its own invoices</label>`}
     <div class="lab" style="margin-top:6px;font-size:10px;letter-spacing:1.6px;color:var(--sub);text-transform:uppercase;font-weight:600">${dz ? "Payment stages: % of the design fee" : "Schedule D: % of design fee and of turnkey per stage"}</div>
-    ${c.stages.map((st, i) => `<div class="grid2" style="grid-template-columns:minmax(0,1fr) 70px${dz ? "" : " 70px"}"><input class="inp" data-sn="${i}" value="${esc(st.name)}" aria-label="Stage ${i + 1} name"><input class="inp" data-sd="${i}" value="${st.d}" inputmode="decimal" aria-label="Design %">${dz ? "" : `<input class="inp" data-st="${i}" value="${st.t}" inputmode="decimal" aria-label="Turnkey %">`}</div>`).join("")}
+    <div class="stg-h ${dz ? "dz" : ""}"><span>Stage</span><span>Design %</span>${dz ? "" : "<span>Turnkey %</span>"}<span>Expected by</span></div>
+    ${c.stages.map((st, i) => `<div class="stg ${dz ? "dz" : ""}"><input class="inp" data-sn="${i}" value="${esc(st.name)}" aria-label="Stage ${i + 1} name"><input class="inp" data-sd="${i}" value="${st.d}" inputmode="decimal" aria-label="Design %">${dz ? "" : `<input class="inp" data-st="${i}" value="${st.t}" inputmode="decimal" aria-label="Turnkey %">`}<input class="inp" type="date" data-son="${i}" value="${esc(st.on || "")}" aria-label="Stage ${i + 1} expected by"></div>`).join("")}
     <div style="display:flex;gap:8px"><button class="btn" type="button" id="kAdd">+ Stage</button>${c.stages.length > 1 ? `<button class="btn" type="button" id="kDel">− Last stage</button>` : ""}</div>
+    <section class="bud"><div class="bud-h"><img src="${nayoPic("blueprint")}" alt=""><div><b>Cost budget</b><span>What you expect to spend, before GST. Vendor bills count against it.</span></div></div>
+      <div class="grid2"><div class="fl"><label for="kTg">Target profit %</label><input class="inp" id="kTg" inputmode="decimal" value="${esc(c.target ?? 30)}"></div><div class="fl"><label>&nbsp;</label><button class="btn" type="button" id="kFill">Fill budget from target</button></div>
+      ${BUD_CATS.map((cat) => `<div class="fl"><label for="kb-${cat.replace(/\W+/g, "")}">${esc(cat)}</label><input class="inp" data-bud="${esc(cat)}" id="kb-${cat.replace(/\W+/g, "")}" inputmode="decimal" value="${esc(c.budget?.[cat] || "")}" placeholder="₹"></div>`).join("")}</div>
+      <div class="bud-sum" id="kBudSum"></div></section>
     <div class="msg" id="kMsg"></div><button class="btn red" id="kGo" type="button">Save contract</button>`);
+  const valueOf = () => { read(); const m = kMoney(c), vo = (c.vos || []).reduce((a, v) => a + num(v.amount), 0); return m.tk / 1.18 + m.df + vo / 1.18; };
+  const budSum = () => { const v = valueOf(), b = Object.values(c.budget || {}).reduce((a, x) => a + num(x), 0); $("#kBudSum").innerHTML = b ? `Budget <b>${inr(b, 0)}</b> on contract work of <b>${inr(v, 0)}</b> before GST → profit <b class="${v - b < 0 ? "neg" : ""}">${inr(v - b, 0)} (${v ? Math.round((v - b) / v * 100) : 0}%)</b>` : "No budget yet. Fill it from your target, then adjust each line."; };
+  $("#kFill").onclick = () => { const v = valueOf(), tg = num($("#kTg").value), total = v * (1 - tg / 100), split = dz ? BUD_SPLIT_DESIGN : BUD_SPLIT_TURNKEY;
+    BUD_CATS.forEach((cat) => { const el = document.querySelector(`[data-bud="${cat}"]`); el.value = split[cat] ? Math.round(total * split[cat] / 100) : ""; }); read(); budSum(); };
+  document.querySelectorAll("[data-bud],#kTg,#kAr,#kR,#kD,#kF").forEach((el) => el && el.addEventListener("input", () => budSum()));
   const read = () => {
     c.title = $("#kT").value.trim(); c.client.name = $("#kN").value.trim(); c.client.addr = $("#kA").value.trim(); c.client.phone = $("#kP").value.trim(); c.client.gstin = $("#kG").value.trim();
     c.area = num($("#kAr").value); if ($("#kR")) c.rate = num($("#kR").value); c.drate = num($("#kD").value); c.dfix = $("#kF") ? num($("#kF").value) || "" : c.dfix; c.signed = $("#kS").value;
     const ag = $("#kAg").value.trim(); c.agreement = ag === agDef ? "" : ag; if ($("#kSplit")) c.splitDesign = $("#kSplit").checked;
-    c.stages = c.stages.map((st, i) => ({ n: i + 1, name: document.querySelector(`[data-sn="${i}"]`).value.trim(), d: num(document.querySelector(`[data-sd="${i}"]`).value), t: dz ? 0 : num(document.querySelector(`[data-st="${i}"]`).value) }));
+    c.stages = c.stages.map((st, i) => ({ n: i + 1, name: document.querySelector(`[data-sn="${i}"]`).value.trim(), d: num(document.querySelector(`[data-sd="${i}"]`).value), t: dz ? 0 : num(document.querySelector(`[data-st="${i}"]`).value), on: document.querySelector(`[data-son="${i}"]`).value || "" }));
+    c.tdsPct = num($("#kTd").value) || ""; c.retPct = num($("#kRt").value) || ""; c.retBy = $("#kRb").value || "";
+    c.target = num($("#kTg").value); c.budget = {}; document.querySelectorAll("[data-bud]").forEach((el) => { if (num(el.value) > 0) c.budget[el.dataset.bud] = num(el.value); });
   };
+  budSum();
   document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => {
     if (b.dataset.kind === (dz ? "design" : "turnkey")) return;
     read(); c.kind = b.dataset.kind;
@@ -3440,12 +3468,15 @@ function contractForm(k, c0) {
     await saveContract(c); roadK = c.id; closeDrawer(); road(); say("Contract saved.");
   };
 }
-function voForm(k) {
+function voForm(k, pre) {
   openDrawer("Variation order", `<div class="sub" style="font-size:13px;color:var(--sub)">${isDesign(k) ? "Extra design scope, billed" : "Billed"} 50% on signing and 50% on completion${isDesign(k) ? "" : " (clause 7.3)"}. Enter the amount including GST.</div>
-    <div class="fl"><label for="vD">What changes</label><textarea class="inp" id="vD" rows="2" placeholder="Loft above guest wardrobe, laminate finish"></textarea></div>
-    <div class="fl"><label for="vA">Amount incl. GST (₹)</label><input class="inp" id="vA" inputmode="decimal"></div>
+    ${pre ? `<div class="cl-warn">These extras cost you <b>${inr(pre.cost, 0)}</b> before GST. The amount below adds 25% margin and 18% GST: change it if you agreed a different price.</div>` : ""}
+    <div class="fl"><label for="vD">What changes</label><textarea class="inp" id="vD" rows="2" placeholder="Loft above guest wardrobe, laminate finish">${esc(pre?.desc || "")}</textarea></div>
+    <div class="fl"><label for="vA">Amount incl. GST (₹)</label><input class="inp" id="vA" inputmode="decimal" value="${pre ? pre.amount : ""}"></div>
     <button class="btn red" id="vGo" type="button">Add to contract</button>`);
-  $("#vGo").onclick = async () => { const a = num($("#vA").value), d = $("#vD").value.trim(); if (!a || !d) return; const c = JSON.parse(JSON.stringify(k)); c.vos = [...(c.vos || []), { id: uid(), no: "VO-" + pad((c.vos || []).length + 1), desc: d, amount: a }]; await saveContract(c); closeDrawer(); road(); say("Variation order added. Tap its stamp to bill it."); };
+  $("#vGo").onclick = async () => { const a = num($("#vA").value), d = $("#vD").value.trim(); if (!a || !d) return; const c = JSON.parse(JSON.stringify(k)), vo = { id: uid(), no: "VO-" + pad((c.vos || []).length + 1), desc: d, amount: a }; c.vos = [...(c.vos || []), vo]; await saveContract(c);
+    if (pre?.bills) for (const id of pre.bills) if (pay[id]) await savePay({ ...pay[id], voId: vo.id });
+    closeDrawer(); road(); say("Variation order added. Tap its stamp to bill it."); };
 }
 async function saveContract(c) {
   contracts[c.id] = c; LS.set("ng.contracts", contracts);
@@ -3470,6 +3501,7 @@ function side() {
   $("#paidBox").hidden = doc.status !== "paid"; $("#paidBox").style.display = doc.status === "paid" ? "grid" : "none";
   $("#paidOn").value = doc.paidOn || ""; $("#paidRef").value = doc.paidRef || "";
   $("#incl").checked = !!doc.incl; $("#tdsOn").checked = !!doc.tds; $("#tdsBox").hidden = !doc.tds; $("#tdsPct").value = doc.tdsPct || "";
+  const hasRet = num(doc.retPct) > 0; $("#retOn").checked = hasRet; $("#retBox").hidden = !hasRet; $("#retBox").style.display = hasRet ? "grid" : "none"; if (document.activeElement?.id !== "retPct") $("#retPct").value = doc.retPct || ""; $("#retBy").value = doc.retBy || "";
   document.querySelectorAll("#types button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === doc.type));
   const ph = String(doc.client.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
   const first = String(doc.client.name || "").replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0];
@@ -3485,6 +3517,8 @@ function side() {
   $("#sigSlip").innerHTML = sg.img ? `${sg.seal !== false ? `<img class="k" src="${sealImg()}" alt="">` : ""}<img class="s" src="${sg.img}" alt="Your signature">` : `<span class="none">No signature yet</span>`;
   $("#sigOnBox").hidden = !sg.img; $("#sigOn").checked = !doc.unsigned;
   $("#bSig").textContent = sg.img ? "Change signature" : "Set up your signature";
+  const qm = quoteMargin(doc); $("#qMargin").hidden = !qm;
+  if (qm) $("#qMargin").innerHTML = `<span>Only you see this</span><div><b>${lakh(qm.margin)}</b> margin · ${qm.pct}%</div><em>Your cost ${inr(qm.cost, 0)} → price ${inr(qm.price, 0)} before GST, on ${qm.n} rate-book line${qm.n > 1 ? "s" : ""}</em>`;
   duesBanner();
   $("#nSaved").textContent = Object.keys(book).length ? `(${Object.keys(book).length})` : "";
 }
@@ -3505,6 +3539,9 @@ $("#paidRef").onchange = () => (book[doc.id] ? saveDoc() : render());
 $("#incl").onchange = (e) => { doc.incl = e.target.checked; dirty = true; render(); };
 $("#tdsOn").onchange = (e) => { doc.tds = e.target.checked; dirty = true; render(); };
 $("#tdsPct").oninput = (e) => { doc.tdsPct = e.target.value; dirty = true; live(); };
+$("#retOn").onchange = (e) => { doc.retPct = e.target.checked ? (doc.retPct || contracts[doc.contractId]?.retPct || 5) : ""; if (e.target.checked && !doc.retBy) doc.retBy = contracts[doc.contractId]?.retBy || addDays(doc.date, 180); dirty = true; render(); };
+$("#retPct").oninput = (e) => { doc.retPct = e.target.value; dirty = true; render(); };
+$("#retBy").onchange = (e) => { doc.retBy = e.target.value; dirty = true; render(); };
 const say = (m) => { $("#msg").textContent = m; clearTimeout(say.t); say.t = setTimeout(() => ($("#msg").textContent = ""), 5000); };
 
 // --- storage: private to you in this artifact's database, with this browser as a fallback ---
@@ -3526,7 +3563,7 @@ async function connect() {
       const fresh = {}; s.docs.forEach((x) => { const v = x.data(); if (v?.kind === "doc") fresh[x.id] = JSON.parse(JSON.stringify(v.doc)); });
       if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; LS.set("ng.book", book); side(); road(); }
     }, () => clearTimeout(timer));
-    db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); } });
+    db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); road(); } });
     db.collection(base() + "/lists/clients").onSnapshot((s) => { s.docs.forEach((x) => (clients[x.id] = x.data())); LS.set("ng.clients", clients); fillClients(); });
     db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => (contracts[x.id] = JSON.parse(JSON.stringify(x.data())))); LS.set("ng.contracts", contracts); road(); });
     db.collection(base() + "/lists/settings").onSnapshot((s) => { const c = s.docs.find((x) => x.id === "company"); if (c) { co = { ...DEF_CO, ...c.data() }; LS.set("ng.co", co); render(); } });
@@ -3534,13 +3571,14 @@ async function connect() {
 }
 function receiptLine(r) {
   const src = book[r.forDoc] || {}, mode = /^\d{6}$/.test(String(r.paidRef || "").trim()) ? "Cheque" : "Bank transfer";
-  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}\n${r.paidRef ? `${mode}, ref. ${r.paidRef}` : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}`;
+  const c = src.items ? calc(src) : { tds: 0, ret: 0, total: 0 }, held = [c.tds ? `TDS ${inr(c.tds)} deducted by you` : "", c.ret ? `retention ${inr(c.ret)} held till ${src.retBy ? fmtD(src.retBy) : "release"}` : ""].filter(Boolean).join(", ");
+  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${r.paidRef ? `${mode}, ref. ${r.paidRef}` : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}`;
 }
 function receiptFor(src) {
   const r = blank("receipt");
   Object.assign(r, { client: { ...src.client }, project: src.project, ref: src.no, contractId: src.contractId, forDoc: src.id, status: "paid", paidOn: src.paidOn || todayStr(), paidRef: src.paidRef || "", autoNo: true, unsigned: src.unsigned });
   if (src.stage != null) r.stage = src.stage; if (src.stages) r.stages = [...src.stages];
-  r.items = [{ d: "", sac: "", q: "1", u: "", r: String(calc(src).total), g: 0, inc: false, auto: true }];
+  r.items = [{ d: "", sac: "", q: "1", u: "", r: String(calc(src).net), g: 0, inc: false, auto: true }];
   r.items[0].d = receiptLine(r);
   return r;
 }
@@ -3554,6 +3592,7 @@ async function saveDoc() {
     const key = doc.type + fyOf(doc.date), pre = `${TYPES[doc.type].pre}${fyOf(doc.date)}/`, seq = String(doc.no).startsWith(pre) ? parseInt(doc.no.slice(pre.length), 10) : NaN;
     if (seq >= 1) { co.next[key] = Math.max(num(co.next[key]) || 1, seq + 1); await saveCo(); }
   }
+  if (doc.type !== "quote") doc.items.forEach((it) => delete it.cost); // your costs stay on quotations only, never on bills a client can open
   if (!doc.unsigned && co.sign?.img && !doc.signedAt) doc.signedAt = new Date().toISOString();
   doc.savedAt = new Date().toISOString();
   book[doc.id] = JSON.parse(JSON.stringify(doc)); LS.set("ng.book", book);
@@ -3729,7 +3768,7 @@ function drawPortal() {
   const keysOf = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String);
   const taxKeys = new Set(tax.flatMap(keysOf));
   const owing = mine.filter((b) => b.status === "sent" && (b.type === "tax" || ((b.type === "demand" || b.type === "proforma") && !keysOf(b).some((x) => taxKeys.has(x)))));
-  const due = owing.reduce((a, b) => a + calc(b).total, 0), late = owing.some((b) => b.due && todayStr() > b.due);
+  const due = owing.reduce((a, b) => a + calc(b).net, 0), late = owing.some((b) => b.due && todayStr() > b.due);
   const pct = (x) => Math.max(0, Math.min(100, price ? x / price * 100 : 0)).toFixed(1);
   const st = stops(k), first = String(k.client.name).replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0];
   const tag = (b) => b.status === "paid" ? `<span class="pp-tag paid">Paid${b.paidOn ? " · " + fmtD(b.paidOn) : ""}</span>` : b.due && todayStr() > b.due ? `<span class="pp-tag late">Overdue since ${fmtD(b.due)}</span>` : `<span class="pp-tag due">Due ${b.due ? fmtD(b.due) : "now"}</span>`;
@@ -3782,7 +3821,7 @@ function owed() {
   const replaced = new Set(all.filter((b) => b.fromDoc).map((b) => b.fromDoc)); // a proforma that became a tax invoice is counted once
   const t = todayStr();
   return all.filter((b) => b.status === "sent" && ["tax", "proforma", "demand"].includes(b.type) && !(b.type !== "tax" && (replaced.has(b.id) || (b.contractId && keys(b).some((x) => taxKeys[b.contractId]?.has(x))))))
-    .map((b) => ({ b, amt: calc(b).total, days: b.due ? Math.round((new Date(t + "T12:00:00") - new Date(b.due + "T12:00:00")) / 864e5) : 0 }))
+    .map((b) => ({ b, amt: calc(b).net, days: b.due ? Math.round((new Date(t + "T12:00:00") - new Date(b.due + "T12:00:00")) / 864e5) : 0 }))
     .sort((x, y) => y.days - x.days || y.amt - x.amt);
 }
 const dueWord = (o) => o.days > 0 ? `Overdue ${o.days} day${o.days > 1 ? "s" : ""}` : o.days === 0 ? "Due today" : `Due in ${-o.days} day${o.days < -1 ? "s" : ""}`;
@@ -3791,16 +3830,20 @@ function duesBanner() {
   const list = owed(), tot = list.reduce((a, o) => a + o.amt, 0), late = list.filter((o) => o.days > 0), week = list.filter((o) => o.days <= 0 && o.days >= -7);
   const who = new Set(list.map((o) => o.b.client.name || "No client")).size;
   const P = toPay(), ptot = P.reduce((a, o) => a + o.bal, 0), plate = P.filter((o) => o.days > 0), pweek = P.filter((o) => o.days <= 0 && o.days >= -7), vend = new Set(P.map((o) => o.v.vendor.name)).size;
-  el.innerHTML = `<div class="dues2">${list.length ? `<button type="button" class="dues" id="bDues">
-      <span class="dk">To collect</span><b class="dt">${lakh(tot)}</b><span class="dw">${who} client${who > 1 ? "s" : ""} · ${list.length} bill${list.length > 1 ? "s" : ""}</span>
-      ${late.length ? `<span class="dl"><i></i>${lakh(late.reduce((a, o) => a + o.amt, 0))} overdue</span>` : ""}${week.length ? `<span class="dn">${lakh(week.reduce((a, o) => a + o.amt, 0))} due this week</span>` : ""}
-      <span class="dgo">See who owes ›</span></button>`
+  const R = readyToBill(), rtot = R.reduce((a, r) => a + r.x.amt, 0), HB = heldBack(), held = HB.ret.reduce((a, r) => a + r.amt, 0) + HB.tds.reduce((a, t) => a + t.amt, 0);
+  el.innerHTML = `<div class="dues2">${list.length || R.length || held ? `<button type="button" class="dues" id="bDues">
+      <span class="dk">To collect</span><b class="dt">${lakh(tot)}</b><span class="dw">${list.length ? `${who} client${who > 1 ? "s" : ""} · ${list.length} bill${list.length > 1 ? "s" : ""}` : "Nothing owed right now"}${held ? ` · ${lakh(held)} held back` : ""}</span>
+      ${late.length ? `<span class="dl"><i></i>${lakh(late.reduce((a, o) => a + o.amt, 0))} overdue</span>` : ""}${week.length ? `<span class="dn">${lakh(week.reduce((a, o) => a + o.amt, 0))} due this week</span>` : ""}${R.length ? `<span class="dr">${R.length} stage${R.length > 1 ? "s" : ""} ready to bill · ${lakh(rtot)}</span>` : ""}
+      <span class="dgo">${list.length ? "See who owes ›" : R.length ? "Bill them ›" : "See what's held ›"}</span></button>`
     : `<div class="dues ok"><span class="dk">To collect</span><b class="dt">₹0</b><span class="dw">Every bill you've sent is paid.</span></div>`}
     <button type="button" class="dues pay ${P.length ? "" : "ok"}" id="bPay"><span class="dk">To pay</span><b class="dt">${lakh(ptot)}</b><span class="dw">${P.length ? `${vend} vendor${vend > 1 ? "s" : ""} · ${P.length} bill${P.length > 1 ? "s" : ""}` : "No vendor bills waiting."}</span>
       ${plate.length ? `<span class="dl"><i></i>${lakh(plate.reduce((a, o) => a + o.bal, 0))} overdue</span>` : ""}${pweek.length ? `<span class="dn">${lakh(pweek.reduce((a, o) => a + o.bal, 0))} due this week</span>` : ""}
-      <span class="dgo">${P.length ? "Vendor bills ›" : "+ Add a bill"}</span></button></div>`;
+      <span class="dgo">${P.length ? "Vendor bills ›" : "+ Add a bill"}</span></button>
+    ${(() => { const F = forecast(30), inn = F.reduce((a, w) => a + w.inn, 0), out = F.reduce((a, w) => a + w.out, 0), net = inn - out, short = co.cashNow !== "" && co.cashNow != null && F.some((w) => w.run < 0);
+      return `<button type="button" class="fc-strip ${short ? "short" : ""}" id="bFc"><span class="fk">Next 30 days</span><span class="in">+${lakh(inn)} in${(() => { const e = F.reduce((a, w) => a + w.exp, 0); return e ? ` <small>(${lakh(e)} not billed yet)</small>` : ""; })()}</span><span class="out">−${lakh(out)} out</span><b>${net < 0 ? "−" : "+"}${lakh(Math.abs(net))}</b>${short ? `<span class="sh">Short in week ${F.findIndex((w) => w.run < 0) + 1}</span>` : ""}<span class="go">Cash forecast ›</span></button>`; })()}</div>`;
   if ($("#bDues")) $("#bDues").onclick = openDues;
   $("#bPay").onclick = () => openPay();
+  $("#bFc").onclick = () => openForecast(30);
 }
 async function openDues() {
   const list = owed(), groups = {};
@@ -3814,13 +3857,23 @@ async function openDues() {
     const msg = `Dear ${first},\n\nA gentle reminder that ${TYPES[b.type].name.toLowerCase()} ${b.no} dated ${fmtD(b.date)} for ${money(o.amt)}${b.project ? ` (${b.project})` : ""} ${o.days > 0 ? `was due on ${fmtD(b.due)}` : `is due on ${fmtD(b.due)}`}.${links[b.contractId] ? `\n\nYou can view and download it here:\n${links[b.contractId]}` : ""}\n\nBank transfer to ${co.accName}, ${co.bank}, A/c ${co.acc}, IFSC ${co.ifsc}.\n\nPlease ignore this if you've already paid. Thank you!\n\nRegards,\nNayash Group`;
     return to ? `https://wa.me/${to}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
   };
-  openDrawer("To collect", `<div class="dz-hd"><img src="${nayoPic(list.some((o) => o.days > 0) ? "point" : "thumbs-up")}" alt=""><div><span>Waiting to come in</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${list.length} bill${list.length === 1 ? "" : "s"} marked Sent and not yet paid</em></div></div>
-    ${list.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.amt, 0))}</span></header>
+  const R = readyToBill();
+  openDrawer("To collect", `${R.length ? `<section class="rtb"><header><img src="${nayoPic("point")}" alt=""><div><span>Ready to bill</span><b>${lakh(R.reduce((a, r) => a + r.x.amt, 0))}</b><em>Stages that have reached their date but have no bill yet</em></div></header>
+      ${R.map((r) => `<div class="rtb-r"><div><b>${esc(r.k.title)} · ${esc(r.x.n)}</b><span>${esc(r.x.name)}</span><em>${r.days > 0 ? `Due to bill ${r.days} day${r.days > 1 ? "s" : ""} ago` : r.days === 0 ? "Due to bill today" : `Due to bill in ${-r.days} day${r.days < -1 ? "s" : ""}`} · ${fmtD(r.on)}</em></div><div class="rtb-a"><b>${money(r.x.amt)}</b><button type="button" class="btn red" data-billk="${esc(r.k.id)}" data-billkey="${esc(String(r.x.key))}">Bill now</button></div></div>`).join("")}</section>` : ""}
+    ${list.length ? `<div class="dz-hd"><img src="${nayoPic(list.some((o) => o.days > 0) ? "point" : "thumbs-up")}" alt=""><div><span>Waiting to come in</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${list.length} bill${list.length === 1 ? "" : "s"} marked Sent and not yet paid</em></div></div>` : ""}
+    ${list.length ? Object.entries(groups).map(([name, os]) => { const sp = paySpeed(name); return `<section class="dz-c"><header><div><b>${esc(name)}</b>${sp == null ? `<em class="spd">First bill: no payment history yet</em>` : `<em class="spd ${sp > 15 ? "slow" : sp <= 7 ? "fast" : ""}">Usually pays in ${sp} day${sp === 1 ? "" : "s"}${sp > 15 ? ": slow payer" : ""}</em>`}</div><span>${money(os.reduce((a, o) => a + o.amt, 0))}</span></header>
       ${os.map((o) => `<div class="dz-r ${o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">${esc(TYPES[o.b.type].name)} · ${esc(o.b.no)}</span><b>${money(o.amt)}</b><span class="tg">${dueWord(o)}</span>${o.b.remindedAt ? `<span class="rm">Reminded ${fmtD(o.b.remindedAt.slice(0, 10))}</span>` : ""}</div>
-        <div class="dz-a"><a class="btn wa" target="_blank" rel="noopener" data-rem="${esc(o.b.id)}" href="${esc(waFor(o))}">Remind</a><button class="btn" type="button" data-open="${esc(o.b.id)}">Open</button></div></div>`).join("")}</section>`).join("")
-      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>Nothing to collect. Every bill you've sent is paid.</div></div>`}
+        <div class="dz-a"><a class="btn wa" target="_blank" rel="noopener" data-rem="${esc(o.b.id)}" href="${esc(waFor(o))}">Remind</a><button class="btn" type="button" data-open="${esc(o.b.id)}">Open</button></div></div>`).join("")}</section>`; }).join("")
+      : (R.length || heldBack().ret.length || heldBack().tds.length) ? "" : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>Nothing to collect. Every bill you've sent is paid.</div></div>`}
+    ${(() => { const H = heldBack(); if (!H.ret.length && !H.tds.length) return ""; const qs = {}; H.tds.forEach((t) => (qs[t.q] = qs[t.q] || []).push(t));
+      return `<section class="hb"><header><img src="${nayoPic("think")}" alt=""><div><span>Held back by clients</span><b>${lakh(H.ret.reduce((a, r) => a + r.amt, 0) + H.tds.reduce((a, t) => a + t.amt, 0))}</b><em>Still yours: collect it, or claim it from the tax department</em></div></header>
+        ${H.ret.map((r) => `<div class="hb-r ${r.due && r.due <= todayStr() ? "due" : ""}"><div><b>Retention · ${esc(r.b.client.name || "")} · ${esc(r.b.no)}</b><span>${r.due ? (r.due <= todayStr() ? `Due for release since ${fmtD(r.due)}: ask for it` : `Released by ${fmtD(r.due)}`) : "No release date set"}</span></div><b>${money(r.amt)}</b><button class="btn" type="button" data-retin="${esc(r.b.id)}">Received</button></div>`).join("")}
+        ${Object.entries(qs).map(([q, ts]) => `<div class="hb-r tds"><div><b>TDS ${esc(q)} · ${ts.length} bill${ts.length > 1 ? "s" : ""}</b><span>Check it shows in your Form 26AS and get Form 16A from ${esc([...new Set(ts.map((t) => t.b.client.name || "the client"))].join(", "))}. It comes off your income tax.</span></div><b>${money(ts.reduce((a, t) => a + t.amt, 0))}</b><button class="btn" type="button" data-tdsok="${esc(ts.map((t) => t.b.id).join(","))}">Form 16A in</button></div>`).join("")}</section>`; })()}
     <div class="sub" style="margin-top:6px">Drafts aren't counted. When money comes in, make a receipt from the bill or tap <b>Paid</b> on it.</div>`);
   $("#dBody").onclick = async (e) => {
+    const bk = e.target.closest("[data-billk]"); if (bk) return billStage(bk.dataset.billk, bk.dataset.billkey);
+    const ri = e.target.closest("[data-retin]"); if (ri) { await markDoc(ri.dataset.retin, { retPaidOn: todayStr() }); say("Retention marked received."); side(); road(); return openDues(); }
+    const tk = e.target.closest("[data-tdsok]"); if (tk) { for (const id of tk.dataset.tdsok.split(",")) await markDoc(id, { tdsCert: todayStr() }); say("Marked: Form 16A received."); return openDues(); }
     const r = e.target.closest("[data-rem]");
     if (r) { const b = book[r.dataset.rem]; if (b) { b.remindedAt = new Date().toISOString(); LS.set("ng.book", book); if (db) db.collection(base()).doc(b.id).set({ kind: "doc", doc: b }).catch(() => {}); if (doc.id === b.id) doc.remindedAt = b.remindedAt; } return; }
     const o = e.target.closest("[data-open]"); if (!o) return;
@@ -3831,16 +3884,25 @@ async function openDues() {
 
 
 // --- vendor bills: what Nayash has to pay, part payments included ---
+const BUD_CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Transport", "Site expenses", "Other"];
+const BUD_SPLIT_TURNKEY = { "Material": 45, "Contractor / labour": 30, "Furniture & fittings": 15, "Transport": 3, "Site expenses": 5, "Other": 2 };
+const BUD_SPLIT_DESIGN = { "Consultant": 55, "Site expenses": 20, "Transport": 15, "Other": 10 };
 const CATS = ["Material", "Contractor / labour", "Furniture & fittings", "Consultant", "Transport", "Site expenses", "Office", "Other"];
 const MODES = ["Bank transfer", "UPI", "Cheque", "Cash"];
 const paidOf = (v) => (v.pays || []).reduce((a, x) => a + num(x.amt), 0);
+const ADJ = "Advance adjusted";
+const vBills = () => Object.values(pay).filter((v) => v.kind !== "advance");
+const advances = () => Object.values(pay).filter((v) => v.kind === "advance");
+const advLeft = (a) => r2(num(a.amount) - (a.used || []).reduce((x, u) => x + num(u.amt), 0));
+const cashOutOf = (v) => (v.pays || []).filter((x) => x.mode !== ADJ).reduce((a, x) => a + num(x.amt), 0);
+const vendorAdvance = (name) => advances().filter((a) => a.vendor.name.toLowerCase() === String(name || "").toLowerCase() && advLeft(a) > 0.009);
 function toPay(all) {
   const t = new Date(todayStr() + "T12:00:00");
-  return Object.values(pay).map((v) => { const bal = r2(num(v.amount) - paidOf(v)); return { v, bal, paid: paidOf(v), days: v.due ? Math.round((t - new Date(v.due + "T12:00:00")) / 864e5) : 0 }; })
+  return vBills().map((v) => { const bal = r2(num(v.amount) - paidOf(v)); return { v, bal, paid: paidOf(v), days: v.due ? Math.round((t - new Date(v.due + "T12:00:00")) / 864e5) : 0 }; })
     .filter((o) => all || o.bal > 0.009).sort((a, b) => (b.bal > 0.009) - (a.bal > 0.009) || b.days - a.days || b.bal - a.bal);
 }
-async function savePay(v) { pay[v.id] = v; LS.set("ng.pay", pay); if (db) try { await db.collection(base() + "/lists/payables").doc(v.id).set(v); } catch { say("Saved on this device. It will sync when you're back online."); } duesBanner(); }
-async function delPay(id) { delete pay[id]; LS.set("ng.pay", pay); if (db) try { await db.collection(base() + "/lists/payables").doc(id).delete(); } catch {} duesBanner(); }
+async function savePay(v) { pay[v.id] = v; LS.set("ng.pay", pay); if (db) try { await db.collection(base() + "/lists/payables").doc(v.id).set(v); } catch { say("Saved on this device. It will sync when you're back online."); } duesBanner(); road(); }
+async function delPay(id) { delete pay[id]; LS.set("ng.pay", pay); if (db) try { await db.collection(base() + "/lists/payables").doc(id).delete(); } catch {} duesBanner(); road(); }
 const projName = (cid) => (cid && contracts[cid]?.title) || "General / office";
 function openPay(filter = { proj: "", paid: false }) {
   const all = toPay(true), open = all.filter((o) => o.bal > 0.009), done = all.filter((o) => o.bal <= 0.009);
@@ -3849,19 +3911,24 @@ function openPay(filter = { proj: "", paid: false }) {
   all.forEach((o) => { const k = o.v.contractId || ""; const P = (byProj[k] = byProj[k] || { billed: 0, bal: 0 }); P.billed += num(o.v.amount); P.bal += o.bal; });
   const groups = {}; shown.forEach((o) => (groups[o.v.vendor.name] = groups[o.v.vendor.name] || []).push(o));
   const tag = (o) => o.bal <= 0.009 ? `<span class="tg pd">Paid</span>` : `${o.paid ? `<span class="tg pt">Part paid · ${money(o.paid)}</span>` : ""}<span class="tg">${dueWord(o)}</span>`;
-  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length} bill${open.length === 1 ? "" : "s"} not fully paid</em></div><button class="btn red" type="button" id="pAdd">+ Add bill</button></div>
+  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length} bill${open.length === 1 ? "" : "s"} not fully paid</em></div><div class="dz-btns"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pRates">Rate book</button></div></div>
     ${Object.keys(byProj).length ? `<div class="pj">${Object.entries(byProj).map(([k, P]) => `<button type="button" data-proj="${esc(k)}" aria-pressed="${filter.proj === k}"><b>${esc(projName(k))}</b><span>${lakh(P.billed)} billed · ${P.bal > 0.009 ? lakh(P.bal) + " to pay" : "all paid"}</span></button>`).join("")}</div>` : ""}
     ${shown.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.bal, 0))}</span></header>
       ${os.map((o) => `<div class="dz-r ${o.bal <= 0.009 ? "done" : o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">Bill ${esc(o.v.no || "—")} · ${fmtD(o.v.date)} · ${esc(o.v.cat || "Other")} · ${esc(projName(o.v.contractId))}</span><b>${money(num(o.v.amount))}${o.paid && o.bal > 0.009 ? ` <small>· ${money(o.bal)} left</small>` : ""}</b>${tag(o)}</div>
         <div class="dz-a">${o.bal > 0.009 ? `<button class="btn red" type="button" data-payit="${esc(o.v.id)}">Pay</button>` : ""}<button class="btn" type="button" data-edit="${esc(o.v.id)}">Edit</button></div></div>`).join("")}</section>`).join("")
-      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>${Object.keys(pay).length ? "Nothing left to pay here." : "No vendor bills yet. Add one when a bill comes in, and it'll sit here until it's paid."}</div></div>`}
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>${vBills().length ? "Nothing left to pay here." : "No vendor bills yet. Add one when a bill comes in, and it'll sit here until it's paid."}</div></div>`}
+    ${(() => { const A = advances(); if (!A.length) return ""; const left = A.reduce((a, x) => a + advLeft(x), 0);
+      return `<section class="adv"><header><b>Advances with vendors</b><span>${lakh(left)} not yet adjusted against bills</span></header>${A.sort((a, b) => advLeft(b) - advLeft(a)).map((a) => `<div class="adv-r ${advLeft(a) <= 0.009 ? "used" : ""}"><div><b>${esc(a.vendor.name)}</b><span>${fmtD(a.date)} · ${esc(a.mode || "")}${a.ref ? " · " + esc(a.ref) : ""} · ${esc(projName(a.contractId))}${a.note ? " · " + esc(a.note) : ""}</span></div><div class="adv-a"><b>${money(advLeft(a))}</b><span>${advLeft(a) <= 0.009 ? "fully adjusted" : `left of ${money(num(a.amount))}`}</span></div><button type="button" class="lnk" data-advdel="${esc(a.id)}" ${(a.used || []).length ? "disabled title='Already adjusted against a bill'" : ""}>Remove</button></div>`).join("")}</section>`; })()}
     ${done.length ? `<button type="button" class="btn" id="pShowPaid" style="width:100%;justify-content:center">${filter.paid ? "Hide paid bills" : `Show paid bills (${done.length})`}</button>` : ""}`);
   $("#pAdd").onclick = () => payForm();
+  $("#pRates").onclick = openRates;
+  $("#pAdv").onclick = advForm;
   if ($("#pShowPaid")) $("#pShowPaid").onclick = () => openPay({ ...filter, paid: !filter.paid });
   $("#dBody").onclick = (e) => {
     const pj = e.target.closest("[data-proj]"); if (pj) return openPay({ ...filter, proj: filter.proj === pj.dataset.proj ? "" : pj.dataset.proj });
     const p = e.target.closest("[data-payit]"); if (p) return payNow(pay[p.dataset.payit]);
     const ed = e.target.closest("[data-edit]"); if (ed) return payForm(pay[ed.dataset.edit]);
+    const ad = e.target.closest("[data-advdel]"); if (ad && !ad.disabled) { if (ad.dataset.armed) { delPay(ad.dataset.advdel).then(() => openPay(filter)); say("Advance removed."); } else { ad.dataset.armed = 1; ad.textContent = "Tap again"; } }
   };
 }
 function payForm(v0) {
@@ -3875,7 +3942,11 @@ function payForm(v0) {
     ${f("pDue", "Pay by", v.due, "", "date")}
     <div class="fl"><label for="pC">Category</label><select class="inp" id="pC">${CATS.map((c) => `<option ${c === v.cat ? "selected" : ""}>${c}</option>`).join("")}</select></div>
     <div class="fl" style="grid-column:1/-1"><label for="pP">For project</label><select class="inp" id="pP"><option value="">General / office</option>${Object.values(contracts).map((c) => `<option value="${esc(c.id)}" ${c.id === v.contractId ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
-    <div class="fl" style="grid-column:1/-1"><label for="pN">Note</label><input class="inp" id="pN" value="${esc(v.note)}" placeholder="18 mm BWP ply, 40 sheets"></div></div></div>
+    <div class="fl" style="grid-column:1/-1"><label for="pN">Note</label><input class="inp" id="pN" value="${esc(v.note)}" placeholder="18 mm BWP ply, 40 sheets"></div></div>
+    <label class="sw"><input type="checkbox" id="pX" ${v.extra ? "checked" : ""}> Extra work outside the client's scope (to bill as a variation order)</label>
+    <div class="it-h"><b>Items</b><span>Optional. Add rates to compare vendors next time.</span></div>
+    <div id="pItems">${(v.items?.length ? v.items : []).map((it) => itemRow(it, v.id)).join("")}</div>
+    <button type="button" class="btn" id="pItAdd">+ Item</button></div>
     ${(v.pays || []).length ? `<div class="sub" style="margin-top:10px"><b>Payments made</b>${v.pays.map((x) => `<div class="pay-ln"><span>${fmtD(x.date)} · ${esc(x.mode)}${x.ref ? " · " + esc(x.ref) : ""}</span><b>${money(num(x.amt))}</b><button type="button" class="lnk" data-unpay="${esc(x.id)}">Remove</button></div>`).join("")}</div>` : ""}
     <div class="msg" id="pMsg"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="pGo">Save bill</button>${v0 ? `<button class="btn" type="button" id="pDel">Delete bill</button>` : ""}<button class="btn" type="button" id="pBack">Back</button></div>`);
@@ -3883,18 +3954,29 @@ function payForm(v0) {
   dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
   $("#pV").onchange = () => { const k = vendors[$("#pV").value.trim().toLowerCase()]; if (k) { if (!$("#pPh").value) $("#pPh").value = k.phone || ""; if (!$("#pG").value) $("#pG").value = k.gstin || ""; } };
   $("#pD").onchange = () => { if (!v0) $("#pDue").value = addDays($("#pD").value, 30); };
+  let il = $("#itemList"); if (!il) { il = document.createElement("datalist"); il.id = "itemList"; document.body.appendChild(il); }
+  il.innerHTML = Object.keys(rateBook()).map((n) => `<option value="${esc(rateBook()[n].name)}"></option>`).join("");
+  $("#pItAdd").onclick = () => { $("#pItems").insertAdjacentHTML("beforeend", itemRow({ n: "", q: "", u: "", r: "" }, v.id)); $("#pItems").lastElementChild.querySelector("[data-in]").focus(); };
+  $("#pItems").addEventListener("input", (e) => { const row = e.target.closest(".it-r"); if (row) rateHint(row, v.id, $("#pV").value.trim()); });
+  $("#pItems").addEventListener("click", (e) => { const x = e.target.closest("[data-itx]"); if (x) x.closest(".it-r").remove(); });
+  $("#pItems").querySelectorAll(".it-r").forEach((row) => rateHint(row, v.id, v.vendor.name));
   $("#pBack").onclick = () => openPay();
   $("#dBody").onclick = async (e) => { const u = e.target.closest("[data-unpay]"); if (!u) return; v.pays = v.pays.filter((x) => x.id !== u.dataset.unpay); await savePay(v); payForm(v); say("Payment removed."); };
   $("#pGo").onclick = async () => {
     v.vendor = { name: $("#pV").value.trim(), phone: $("#pPh").value.trim(), gstin: $("#pG").value.trim().toUpperCase() };
     v.no = $("#pNo").value.trim(); v.date = $("#pD").value || todayStr(); v.due = $("#pDue").value || v.date; v.amount = num($("#pAmt").value); v.gst = num($("#pGst").value) || "";
-    v.cat = $("#pC").value; v.contractId = $("#pP").value; v.note = $("#pN").value.trim();
+    v.cat = $("#pC").value; v.contractId = $("#pP").value; v.note = $("#pN").value.trim(); v.extra = $("#pX").checked; if (!v.extra) delete v.voId;
+    v.items = [...$("#pItems").querySelectorAll(".it-r")].map((r) => ({ n: r.querySelector("[data-in]").value.trim(), q: num(r.querySelector("[data-iq]").value) || "", u: r.querySelector("[data-iu]").value.trim(), r: num(r.querySelector("[data-ir]").value) || "" })).filter((it) => it.n && it.r);
     if (!v.vendor.name) return ($("#pMsg").textContent = "Add the vendor's name.");
     if (!(v.amount > 0)) return ($("#pMsg").textContent = "Add the bill amount.");
     if (num(v.gst) >= v.amount) return ($("#pMsg").textContent = "GST should be the part of the amount that is tax.");
-    const dup = Object.values(pay).find((x) => x.id !== v.id && v.no && x.no.toLowerCase() === v.no.toLowerCase() && x.vendor.name.toLowerCase() === v.vendor.name.toLowerCase());
+    const dup = vBills().find((x) => x.id !== v.id && v.no && x.no.toLowerCase() === v.no.toLowerCase() && x.vendor.name.toLowerCase() === v.vendor.name.toLowerCase());
     if (dup) return ($("#pMsg").textContent = `Bill ${v.no} from ${v.vendor.name} is already added.`);
-    await savePay(v); openPay(); say(`Bill from ${v.vendor.name} saved.`);
+    const k = contracts[v.contractId], before = k ? profitOf(k) : null;
+    v.at = v.at || new Date().toISOString();
+    await savePay(v); openPay();
+    const warn = k && budgetAlert(k, before, v.cat), av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0);
+    say(warn || (av > 0.009 && !v0 ? `Saved. ${v.vendor.name} has ${money(av)} of your advance: tap Pay, then Adjust from advance.` : `Bill from ${v.vendor.name} saved.`));
   };
   if ($("#pDel")) { let armed = false; $("#pDel").onclick = async () => { if (!armed) { armed = true; $("#pDel").textContent = "Tap again to delete"; $("#pDel").classList.add("red"); setTimeout(() => { armed = false; if ($("#pDel")) { $("#pDel").textContent = "Delete bill"; $("#pDel").classList.remove("red"); } }, 4000); return; } await delPay(v.id); openPay(); say("Bill deleted."); }; }
 }
@@ -3903,19 +3985,272 @@ function payNow(v) {
   openDrawer("Pay " + v.vendor.name, `<div class="paychq"><div class="pc-l"><span>Pay to</span><b>${esc(v.vendor.name)}</b><em>Bill ${esc(v.no || "—")} · ${fmtD(v.date)} · ${esc(projName(v.contractId))}</em></div><div class="pc-r"><span>Left to pay</span><b>${money(bal)}</b></div></div>
     <div class="grid2"><div class="fl"><label for="yA">Amount paid now (₹)</label><input class="inp" id="yA" inputmode="decimal" value="${bal}"></div><div class="fl"><label for="yD">Paid on</label><input class="inp" id="yD" type="date" value="${todayStr()}"></div>
     <div class="fl"><label for="yM">How</label><select class="inp" id="yM">${MODES.map((m) => `<option>${m}</option>`).join("")}</select></div><div class="fl"><label for="yR">UTR / cheque no.</label><input class="inp" id="yR"></div></div>
+    ${(() => { const av = vendorAdvance(v.vendor.name).reduce((a, x) => a + advLeft(x), 0); return av > 0.009 ? `<button type="button" class="adv-use" id="yAdv"><b>Adjust from advance</b><span>${money(av)} paid to ${esc(v.vendor.name)} in advance</span></button>` : ""; })()}
     <div class="msg" id="yMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="yGo">Record payment</button><button class="btn" type="button" id="yBack">Back</button></div>`);
+  if ($("#yAdv")) $("#yAdv").onclick = () => { const av = vendorAdvance(v.vendor.name).reduce((a, x) => a + advLeft(x), 0); $("#yA").value = r2(Math.min(av, bal)); if (![...$("#yM").options].some((o) => o.value === ADJ)) $("#yM").add(new Option(ADJ, ADJ)); $("#yM").value = ADJ; $("#yR").value = "Advance"; $("#yAdv").classList.add("on"); };
   $("#yBack").onclick = () => openPay();
+  let okAnyway = false;
   $("#yGo").onclick = async () => {
     const a = num($("#yA").value); if (!(a > 0)) return ($("#yMsg").textContent = "Enter the amount paid.");
     if (a > bal + 0.009) return ($("#yMsg").textContent = `That's more than the ${money(bal)} left on this bill.`);
+    const k = contracts[v.contractId], isAdj = $("#yM").value === ADJ;
+    if (isAdj) { const av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0); if (a > av + 0.009) return ($("#yMsg").textContent = `Only ${money(av)} of advance is left with ${v.vendor.name}.`); }
+    if (k && !okAnyway && !isAdj) { const P = profitOf(k), after = P.cash - a;
+      if (after < 0) { okAnyway = true; $("#yMsg").innerHTML = `<div class="paywarn"><b>${esc(k.title)} would go ${lakh(-after)} into your own pocket.</b><span>${esc(k.client.name || "The client")} has paid ${lakh(P.recd)}; vendors on this project would be paid ${lakh(P.paidOut + a)}.${owed().some((o) => o.b.contractId === k.id) ? " There are bills due from the client: chase those first." : " Bill the next stage before paying, if you can."}</span></div>`; $("#yGo").textContent = "Record anyway"; return; } }
     const x = { id: uid(), amt: a, date: $("#yD").value || todayStr(), mode: $("#yM").value, ref: $("#yR").value.trim() };
     v.pays = [...(v.pays || []), x]; await savePay(v);
+    if (x.mode === ADJ) await useAdvance(v, a, x.date);
     const left = r2(num(v.amount) - paidOf(v)), ph = String(v.vendor.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
     const msg = `Dear ${v.vendor.name},\n\nWe have paid ${money(a)} against your bill ${v.no || ""} dated ${fmtD(v.date)}, by ${x.mode.toLowerCase()}${x.ref ? ` (ref. ${x.ref})` : ""} on ${fmtD(x.date)}.${left > 0.009 ? ` ${money(left)} remains on this bill.` : " This bill is now fully paid."}\n\nRegards,\nNayash Group`;
     openDrawer("Payment recorded", `<div class="dz-hd"><img src="${nayoPic("thumbs-up")}" alt=""><div><span>${esc(v.vendor.name)}</span><b>${money(a)} paid</b><em>${left > 0.009 ? money(left) + " still to pay on this bill" : "This bill is fully paid"}</em></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Tell ${esc(v.vendor.name.split(" ")[0])} on WhatsApp</a><button class="btn" type="button" id="yDone">Back to bills</button></div>`);
     $("#yDone").onclick = () => openPay();
   };
+}
+
+
+// --- profit per project: billed work against vendor costs, and where the cash stands ---
+function profitOf(k) {
+  const docs = ofContract(k), tax = docs.filter((b) => b.type === "tax" && b.status !== "draft");
+  const rev = tax.reduce((a, b) => a + calc(b).taxable, 0), billed = tax.reduce((a, b) => a + calc(b).total, 0), recd = receivedOf(docs, true);
+  const bills = vBills().filter((v) => v.contractId === k.id);
+  const cost = bills.reduce((a, v) => a + num(v.amount) - num(v.gst), 0), costInc = bills.reduce((a, v) => a + num(v.amount), 0), paidOut = bills.reduce((a, v) => a + cashOutOf(v), 0) + advances().filter((a) => a.contractId === k.id).reduce((x, a) => x + num(a.amount), 0);
+  const m = kMoney(k), vo = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), value = m.tk / 1.18 + m.df + vo / 1.18; // contract value before GST
+  const byCat = {}; bills.forEach((v) => { const c = v.cat || "Other"; byCat[c] = (byCat[c] || 0) + num(v.amount) - num(v.gst); });
+  const bud = k.budget || {}, hasBud = Object.values(bud).some((x) => num(x) > 0);
+  const projCost = hasBud ? [...new Set([...Object.keys(bud), ...Object.keys(byCat)])].reduce((a, c) => a + Math.max(num(bud[c]), byCat[c] || 0), 0) : null;
+  const extras = bills.filter((v) => v.extra && !v.voId), extraCost = extras.reduce((a, v) => a + num(v.amount) - num(v.gst), 0);
+  return { rev: r2(rev), billed: r2(billed), recd: r2(recd), cost: r2(cost), costInc: r2(costInc), paidOut: r2(paidOut), margin: r2(rev - cost), cash: r2(recd - paidOut), value: r2(value), dueOut: r2(costInc - paidOut), bills: bills.length,
+    byCat, bud, hasBud, projCost: projCost == null ? null : r2(projCost), projMargin: projCost == null ? null : r2(value - projCost), projPct: projCost == null || !value ? null : Math.round((value - projCost) / value * 100), target: num(k.target ?? 30), extras, extraCost: r2(extraCost) };
+}
+function openProfit(focus) {
+  const ks = Object.values(contracts).map((k) => ({ k, P: profitOf(k) })).sort((a, b) => (b.k.id === focus) - (a.k.id === focus) || b.P.rev - a.P.rev);
+  const genCost = vBills().filter((v) => !v.contractId || !contracts[v.contractId]).reduce((a, v) => a + num(v.amount) - num(v.gst), 0);
+  const T = ks.reduce((a, { P }) => ({ rev: a.rev + P.rev, cost: a.cost + P.cost, cash: a.cash + P.cash }), { rev: 0, cost: 0, cash: 0 });
+  const bar = (P) => { const max = Math.max(P.value, P.rev, P.cost, 1), w = (x) => Math.max(0, Math.min(100, x / max * 100)).toFixed(1); return `<div class="pf-bars"><div><span>Contract work</span><i style="width:${w(P.value)}%" class="v"></i><b>${lakh(P.value)}</b></div><div><span>Billed so far</span><i style="width:${w(P.rev)}%" class="r"></i><b>${lakh(P.rev)}</b></div><div><span>Vendor costs</span><i style="width:${w(P.cost)}%" class="c"></i><b>${lakh(P.cost)}</b></div></div>`; };
+  openDrawer("Profit by project", `<div class="dz-hd"><img src="${nayoPic("present")}" alt=""><div><span>All projects · before GST</span><b class="${T.rev - T.cost - genCost < 0 ? "neg" : ""}">${T.rev - T.cost - genCost < 0 ? "−" : ""}${inr(Math.abs(T.rev - T.cost - genCost), 0)}</b><em>So far: ${lakh(T.rev)} billed − ${lakh(T.cost)} project costs${genCost ? ` − ${lakh(genCost)} general / office` : ""}${(() => { const b = ks.filter(({ P }) => P.hasBud); return b.length ? `<br>On budget, ${b.length === ks.length ? "all projects" : b.length + " project" + (b.length > 1 ? "s" : "")} end at ${lakh(b.reduce((a2, { P }) => a2 + P.projMargin, 0))}` : ""; })()}</em></div></div>
+    ${ks.map(({ k, P }) => `<section class="pf ${k.id === focus ? "on" : ""}"><header><div><b>${esc(k.title)}</b><span>${esc(k.client.name || "")}${isDesign(k) ? " · Design only" : ""}</span></div><div class="pf-m ${P.margin < 0 ? "neg" : ""}"><span>So far</span><b>${P.margin < 0 ? "−" : ""}${lakh(Math.abs(P.margin))}</b><span>${P.rev ? (P.margin >= -P.rev ? Math.round(P.margin / P.rev * 100) + "% of billed work" : "spent ahead of billing") : "not billed yet"}</span></div></header>
+      ${bar(P)}
+      ${P.hasBud ? `<div class="pf-fc ${P.projPct < P.target - 5 ? "neg" : ""}"><span>Profit at the end, on budget</span><b>${lakh(P.projMargin)} · ${P.projPct}%</b><em>${P.projPct < P.target - 5 ? `Below your ${P.target}% target. Look at the red lines below.` : `Target ${P.target}%`}</em></div>
+        <div class="pf-bud">${[...new Set([...Object.keys(P.bud), ...Object.keys(P.byCat)])].map((c) => { const b = num(P.bud[c]), a = P.byCat[c] || 0, pc = b ? a / b * 100 : (a ? 999 : 0); return `<div class="${pc >= 100 ? "over" : pc >= 80 ? "near" : ""}"><span>${esc(c)}</span><i><u style="width:${Math.min(100, pc).toFixed(1)}%"></u></i><b>${lakh(a)} <small>of ${b ? lakh(b) : "no budget"}</small></b></div>`; }).join("")}</div>`
+      : `<p class="pf-n">No cost budget yet. <button type="button" class="lnk" data-budk="${esc(k.id)}">Add one</button> to see where this project will end up.</p>`}
+      ${P.extras.length ? `<div class="pf-x"><div><b>${lakh(P.extraCost)} spent on extras not billed</b><span>${P.extras.map((v) => esc(v.note || v.vendor.name)).slice(0, 3).join(" · ")}${P.extras.length > 3 ? " …" : ""}</span></div><button type="button" class="btn red" data-xvo="${esc(k.id)}">Bill as variation order</button></div>` : ""}
+      <div class="pf-cash ${P.cash < 0 ? "neg" : ""}"><div><span>Received from client</span><b>${lakh(P.recd)}</b></div><div><span>Paid to vendors</span><b>${lakh(P.paidOut)}</b></div><div><span>${P.cash < 0 ? "From your pocket" : "Cash in hand"}</span><b>${lakh(Math.abs(P.cash))}</b></div></div>
+      ${P.cash < 0 ? `<p class="pf-w">You've paid vendors ${lakh(-P.cash)} more than ${esc(k.client.name || "the client")} has paid you. ${owed().some((o) => o.b.contractId === k.id) ? "Chase the bills that are due." : "Bill the next stage when you can."}</p>` : ""}
+      ${P.dueOut > 0.009 ? `<p class="pf-n">${lakh(P.dueOut)} still to pay vendors on this project.</p>` : ""}</section>`).join("")}
+    <div class="sub">Profit is billed work (tax invoices sent, before GST) minus vendor bills tagged to the project (before GST). Tag every vendor bill to its project for this to stay right.</div>`);
+  $("#dBody").onclick = (e) => {
+    const b = e.target.closest("[data-budk]"); if (b) return contractForm(contracts[b.dataset.budk]);
+    const x = e.target.closest("[data-xvo]"); if (!x) return;
+    const k = contracts[x.dataset.xvo], ex = vBills().filter((v) => v.contractId === k.id && v.extra && !v.voId), cost = ex.reduce((a, v) => a + num(v.amount) - num(v.gst), 0);
+    voForm(k, { desc: ex.map((v) => v.note || `${v.cat} from ${v.vendor.name}`).join("; "), amount: Math.round(cost * 1.25 * 1.18), cost, bills: ex.map((v) => v.id) });
+  };
+}
+
+// --- cash forecast: what comes in and goes out, week by week ---
+const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+function gstDueList(fromD, toD) { // GST to pay on the 20th for each month's sales, less GST on that month's vendor bills
+  const out = [], t0 = new Date(fromD + "T12:00:00");
+  for (let i = -1; i < 4; i++) {
+    const m = new Date(t0.getFullYear(), t0.getMonth() + i, 1), ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`;
+    const due = `${m.getMonth() === 11 ? m.getFullYear() + 1 : m.getFullYear()}-${String((m.getMonth() + 1) % 12 + 1).padStart(2, "0")}-20`;
+    if (due < fromD || due > toD) continue;
+    const outG = Object.values(book).filter((d) => d.type === "tax" && d.status !== "draft" && (d.date || "").startsWith(ym)).reduce((a, d) => a + calc(d).gst, 0);
+    const itc = vBills().filter((v) => (v.date || "").startsWith(ym)).reduce((a, v) => a + num(v.gst), 0);
+    const amt = r2(outG - itc), label = new Date(m.getFullYear(), m.getMonth(), 15).toLocaleDateString("en-IN", { month: "long" });
+    if (amt > 0.5) out.push({ due, amt, label, outG: r2(outG), itc: r2(itc), part: ym === todayStr().slice(0, 7) });
+  }
+  return out;
+}
+function forecast(days) {
+  const weeks = Math.ceil(days / 7), today = todayStr(), t0 = new Date(today + "T12:00:00"), end = addDays(today, weeks * 7 - 1), W = [];
+  for (let i = 0; i < weeks; i++) { const a = new Date(t0); a.setDate(a.getDate() + i * 7); const b = new Date(a); b.setDate(b.getDate() + 6); W.push({ from: a, to: b, inn: 0, out: 0, exp: 0, ins: [], outs: [] }); }
+  const slot = (due) => { if (!due) return 0; const d = Math.round((new Date(due + "T12:00:00") - t0) / 864e5); return d < 0 ? 0 : Math.floor(d / 7); }; // overdue counts as this week
+  const put = (side, due, row) => { const i = slot(due); if (i >= weeks) return; const w = W[i]; w[side === "in" ? "inn" : "out"] += row.amt; if (row.exp) w.exp += row.amt; w[side === "in" ? "ins" : "outs"].push(row); };
+  owed().forEach((o) => put("in", o.b.due, { amt: o.amt, label: `${o.b.client.name || "Client"} · ${o.b.no}`, late: o.days > 0 ? o.days : 0 }));
+  unbilled(null).forEach((r) => { const when = addDays(r.on < today ? today : r.on, 7); put("in", when, { amt: r.x.amt, label: `${r.k.title} · ${r.x.n} (not billed yet)`, exp: true }); });
+  heldBack().ret.forEach((r) => { if (r.due) put("in", r.due, { amt: r.amt, label: `Retention release · ${r.b.client.name || ""} · ${r.b.no}`, late: r.due < today ? Math.round((t0 - new Date(r.due + "T12:00:00")) / 864e5) : 0 }); });
+  const advPool = {}; advances().forEach((a) => { const n = a.vendor.name.toLowerCase(); advPool[n] = (advPool[n] || 0) + advLeft(a); });
+  toPay().map((o) => { const n = o.v.vendor.name.toLowerCase(), use = Math.min(advPool[n] || 0, o.bal); advPool[n] = (advPool[n] || 0) - use; return { ...o, bal: r2(o.bal - use) }; }).filter((o) => o.bal > 0.009).forEach((o) => put("out", o.v.due, { amt: o.bal, label: `${o.v.vendor.name} · bill ${o.v.no || "—"}`, late: o.days > 0 ? o.days : 0 }));
+  (co.fixed || []).forEach((f) => { if (!(num(f.amt) > 0)) return; for (let i = 0; i < 4; i++) { const m = new Date(t0.getFullYear(), t0.getMonth() + i, 1), dd = Math.min(Math.max(1, num(f.day) || 1), new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()), due = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`; if (due >= today && due <= end) put("out", due, { amt: num(f.amt), label: `${f.name} (monthly)`, fixed: true }); } });
+  gstDueList(today, end).forEach((g) => put("out", g.due, { amt: g.amt, label: `GST for ${g.label}${g.part ? " so far" : ""}`, gst: true, note: `${inr(g.outG, 0)} on sales − ${inr(g.itc, 0)} on purchases` }));
+  let run = num(co.cashNow);
+  W.forEach((w) => { run += w.inn - w.out; w.run = run; });
+  return W;
+}
+function openForecast(days, fxOpen) {
+  const W = forecast(days), inn = W.reduce((a, w) => a + w.inn, 0), out = W.reduce((a, w) => a + w.out, 0), exp = W.reduce((a, w) => a + w.exp, 0), start = num(co.cashNow), hasStart = co.cashNow !== "" && co.cashNow != null;
+  const max = Math.max(1, ...W.map((w) => Math.max(w.inn, w.out))), lo = Math.min(0, start, ...W.map((w) => w.run)), hi = Math.max(1, start, ...W.map((w) => w.run));
+  const H = 150, y = (v) => (H - 10) - (v - lo) / (hi - lo || 1) * (H - 20), n = W.length, cw = 100 / n, bh = (v) => (v / max * (H - 30)).toFixed(1);
+  const line = [start, ...W.map((w) => w.run)].map((v, i) => `${(i * cw).toFixed(2)},${y(v).toFixed(1)}`).join(" ");
+  const fd = (d) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const fixed = co.fixed || [], fixedTot = fixed.reduce((a, f) => a + num(f.amt), 0);
+  openDrawer("Cash forecast", `<div class="seg fc-seg">${[30, 60, 90].map((d) => `<button type="button" data-days="${d}" aria-pressed="${d === days}">${d} days</button>`).join("")}</div>
+    <div class="fc-top"><div><span>Coming in</span><b class="in">+${lakh(inn)}</b>${exp ? `<em>${lakh(exp)} not billed yet</em>` : ""}</div><div><span>Going out</span><b class="out">−${lakh(out)}</b></div><div><span>${hasStart ? "Bank after " + days + " days" : "Net"}</span><b class="${(start + inn - out) < 0 ? "neg" : ""}">${(start + inn - out) < 0 ? "−" : ""}${lakh(Math.abs(start + inn - out))}</b></div></div>
+    <div class="fc-chart"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="hx" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1" height="2" fill="var(--ink)" opacity=".45"/></pattern></defs>
+      ${lo < 0 ? `<rect x="0" y="${y(0)}" width="100" height="${H - y(0)}" fill="rgba(201,37,44,.07)"/><line x1="0" x2="100" y1="${y(0)}" y2="${y(0)}" stroke="var(--red)" stroke-width=".3" stroke-dasharray="1 1"/>` : ""}
+      ${W.map((w, i) => { const x1 = (i * cw + cw * 0.18).toFixed(2), x2 = (i * cw + cw * 0.52).toFixed(2), bw = (cw * 0.3).toFixed(2), sure = w.inn - w.exp;
+        return `<rect x="${x1}" width="${bw}" y="${(H - 10 - bh(w.inn)).toFixed(1)}" height="${bh(w.exp)}" fill="url(#hx)"/><rect x="${x1}" width="${bw}" y="${(H - 10 - bh(sure)).toFixed(1)}" height="${bh(sure)}" fill="var(--ink)" opacity=".85"/><rect x="${x2}" width="${bw}" y="${(H - 10 - bh(w.out)).toFixed(1)}" height="${bh(w.out)}" fill="var(--red)"/>`; }).join("")}
+      ${hasStart || W.some((w) => w.inn || w.out) ? `<polyline points="${line}" fill="none" stroke="#e0a42b" stroke-width=".8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ""}
+    </svg><div class="fc-x">${W.map((w, i) => `<span>${i === 0 ? "This wk" : fd(w.from)}</span>`).join("")}</div>
+    <div class="fc-key"><i class="k1"></i>In <i class="k4"></i>Expected <i class="k2"></i>Out <i class="k3"></i>${hasStart ? "Bank balance" : "Running total"}</div></div>
+    <div class="fl" style="margin:10px 0"><label for="fcNow">Money in the bank today (₹)</label><input class="inp" id="fcNow" inputmode="decimal" value="${hasStart ? start : ""}" placeholder="Add it to see your balance week by week"></div>
+    <details class="fx" ${fixed.length && !fxOpen ? "" : "open"}><summary><b>Monthly fixed costs</b><span>${fixed.length ? `${lakh(fixedTot)} a month · ${fixed.length} item${fixed.length > 1 ? "s" : ""}` : "Salaries, rent, EMIs: add them so the forecast is real"}</span></summary>
+      <div id="fxList">${fixed.map((f) => `<div class="fx-r"><span>${esc(f.name)}</span><span>${money(num(f.amt))}</span><span>on the ${ord(num(f.day) || 1)}</span><button type="button" class="lnk" data-fxdel="${esc(f.id)}">Remove</button></div>`).join("")}</div>
+      <div class="fx-add"><input class="inp" id="fxN" placeholder="Office rent"><input class="inp" id="fxA" inputmode="decimal" placeholder="₹ a month"><input class="inp" id="fxD" inputmode="numeric" placeholder="Day" value="1"><button type="button" class="btn red" id="fxGo">Add</button></div></details>
+    ${W.map((w, i) => (w.ins.length || w.outs.length) ? `<section class="fc-wk ${hasStart && w.run < 0 ? "short" : ""}"><header><b>${i === 0 ? "This week" : `${fd(w.from)} – ${fd(w.to)}`}</b><span>${hasStart && w.run < 0 ? `Short by ${lakh(-w.run)}` : `${w.inn - w.out < 0 ? "−" : "+"}${lakh(Math.abs(w.inn - w.out))}${hasStart ? ` · bank ${lakh(w.run)}` : ""}`}</span></header>
+      ${w.ins.map((o) => `<div class="fc-r in ${o.exp ? "exp" : ""}"><span>${esc(o.label)}${o.late ? ` · <em>overdue ${o.late}d</em>` : ""}</span><b>+${money(o.amt)}</b></div>`).join("")}
+      ${w.outs.map((o) => `<div class="fc-r out ${o.gst ? "gst" : o.fixed ? "fix" : ""}"><span>${esc(o.label)}${o.late ? ` · <em>overdue ${o.late}d</em>` : ""}${o.note ? `<small>${esc(o.note)}</small>` : ""}</span><b>−${money(o.amt)}</b></div>`).join("")}</section>` : "").join("") || `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>Nothing due in or out in the next ${days} days.</div></div>`}
+    <div class="sub">Built from due dates of bills you've sent, stages by their expected date (paid 7 days after billing), vendor bills, your monthly fixed costs, and GST due on the 20th (GST on sales less GST on purchases). Overdue amounts count in this week.</div>`);
+  document.querySelectorAll("[data-days]").forEach((b) => (b.onclick = () => openForecast(+b.dataset.days)));
+  $("#fcNow").onchange = async () => { const v = $("#fcNow").value.trim(); co.cashNow = v === "" ? "" : num(v); await saveCo(); openForecast(days); duesBanner(); };
+  $("#fxGo").onclick = async () => { const n = $("#fxN").value.trim(), a = num($("#fxA").value), d = Math.min(31, Math.max(1, num($("#fxD").value) || 1)); if (!n || !(a > 0)) { say("Add a name and a monthly amount."); return; } co.fixed = [...fixed, { id: uid(), name: n, amt: a, day: d }]; await saveCo(); openForecast(days, true); duesBanner(); };
+  $("#fxList").onclick = async (e) => { const x = e.target.closest("[data-fxdel]"); if (!x) return; co.fixed = fixed.filter((f) => f.id !== x.dataset.fxdel); await saveCo(); openForecast(days, true); duesBanner(); };
+}
+
+
+// --- item rates across vendors: last price and best price for the same item ---
+const itemKey = (n) => String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+function rateBook(skipId) {
+  const book2 = {};
+  vBills().forEach((v) => (v.items || []).forEach((it) => {
+    if (v.id === skipId || !it.n || !(num(it.r) > 0)) return;
+    const k = itemKey(it.n), e = (book2[k] = book2[k] || { name: it.n, unit: it.u, buys: [] });
+    e.buys.push({ r: num(it.r), u: it.u, vendor: v.vendor.name, date: v.date, at: v.at || "" });
+  }));
+  Object.values(book2).forEach((e) => { e.buys.sort((a, b) => b.date.localeCompare(a.date) || b.at.localeCompare(a.at)); e.last = e.buys[0]; e.best = e.buys.reduce((a, b) => (b.r < a.r ? b : a)); });
+  return book2;
+}
+function itemRow(it, vid) {
+  return `<div class="it-r"><input class="inp" data-in list="itemList" value="${esc(it.n || "")}" placeholder="18 mm BWP ply" aria-label="Item"><input class="inp" data-iq inputmode="decimal" value="${esc(it.q || "")}" placeholder="Qty" aria-label="Quantity"><input class="inp" data-iu value="${esc(it.u || "")}" placeholder="sheet" aria-label="Unit"><input class="inp" data-ir inputmode="decimal" value="${esc(it.r || "")}" placeholder="₹ rate" aria-label="Rate"><button type="button" class="lnk" data-itx aria-label="Remove item">✕</button><div class="it-hint"></div></div>`;
+}
+function rateHint(row, vid, vendor) {
+  const e = rateBook(vid)[itemKey(row.querySelector("[data-in]").value)], h = row.querySelector(".it-hint"), r = num(row.querySelector("[data-ir]").value);
+  if (!e) { h.textContent = ""; h.className = "it-hint"; return; }
+  const dear = r > 0 && r > e.best.r * 1.02;
+  h.className = "it-hint" + (dear ? " dear" : r > 0 && r <= e.best.r ? " good" : "");
+  h.innerHTML = `Last ₹${e.last.r.toLocaleString("en-IN")}${e.last.u ? "/" + esc(e.last.u) : ""} from ${esc(e.last.vendor)} (${fmtD(e.last.date)}) · Best ₹${e.best.r.toLocaleString("en-IN")} from ${esc(e.best.vendor)}${dear ? ` · <b>₹${Math.round((r - e.best.r) * (num(row.querySelector("[data-iq]").value) || 1)).toLocaleString("en-IN")} more than your best price</b>` : r > 0 && r <= e.best.r ? " · <b>Your best price yet</b>" : ""}`;
+}
+function openRates() {
+  const rb = Object.values(rateBook()).sort((a, b) => a.name.localeCompare(b.name));
+  openDrawer("Rate book", `<div class="dz-hd"><img src="${nayoPic("blueprint")}" alt=""><div><span>What you've paid, item by item</span><b>${rb.length} item${rb.length === 1 ? "" : "s"}</b><em>Best price and the latest price across your vendors</em></div></div>
+    <input class="inp" id="rq" placeholder="Search an item" aria-label="Search items" style="margin-bottom:10px">
+    ${rb.length ? `<div class="rb">${rb.map((e) => `<div class="rb-r" data-q="${esc(e.name.toLowerCase())}"><div><b>${esc(e.name)}</b><span>${e.buys.length} purchase${e.buys.length > 1 ? "s" : ""}</span></div><div class="rb-p"><span class="best">Best ₹${e.best.r.toLocaleString("en-IN")}${e.best.u ? "/" + esc(e.best.u) : ""}</span><em>${esc(e.best.vendor)}</em></div><div class="rb-p"><span class="${e.last.r > e.best.r * 1.02 ? "up" : ""}">Last ₹${e.last.r.toLocaleString("en-IN")}</span><em>${esc(e.last.vendor)} · ${fmtD(e.last.date)}</em></div></div>`).join("")}</div>`
+      : `<div class="empty"><img src="${nayoPic("think")}" alt=""><div>No rates yet. Add items with rates on vendor bills and they'll collect here.</div></div>`}
+    <button type="button" class="btn" id="rBack" style="margin-top:10px">Back to bills</button>`);
+  $("#rq").oninput = (e) => { const q = e.target.value.toLowerCase(); document.querySelectorAll(".rb-r").forEach((r) => (r.hidden = !r.dataset.q.includes(q))); };
+  $("#rBack").onclick = () => openPay();
+}
+// tells you when a vendor bill pushes a budget line past 80% or 100%
+function budgetAlert(k, before, cat) {
+  const after = profitOf(k), b = num((k.budget || {})[cat]); if (!b) return "";
+  const was = (before.byCat[cat] || 0) / b * 100, now = (after.byCat[cat] || 0) / b * 100;
+  if (was < 100 && now >= 100) return `⚠ ${cat} on ${k.title} is over budget: ${lakh(after.byCat[cat])} of ${lakh(b)}.`;
+  if (was < 80 && now >= 80) return `${cat} on ${k.title} has used ${Math.round(now)}% of its budget.`;
+  return "";
+}
+
+
+// --- stages whose expected date has come but aren't billed yet ---
+function stageDate(k, key) { const n = String(key).startsWith("d") ? +String(key).slice(1) : +key; return (k.stages || []).find((st) => st.n === n)?.on || ""; }
+function unbilled(within) { // within: days ahead to include (null = all with a date)
+  const t = todayStr(), lim = within == null ? "9999-12-31" : addDays(t, within), out = [];
+  Object.values(contracts).forEach((k) => stops(k).forEach((x) => { const on = stageDate(k, x.key); if (on && on <= lim && !stageState(k, x.key).doc) out.push({ k, x, on, days: Math.round((new Date(t + "T12:00:00") - new Date(on + "T12:00:00")) / 864e5) }); }));
+  return out.sort((a, b) => a.on.localeCompare(b.on));
+}
+const readyToBill = () => unbilled(3);
+function paySpeed(name) { // average days from bill date to payment, for this client
+  const ds = Object.values(book).filter((b) => (b.client.name || "") === name && b.status === "paid" && b.paidOn && b.date && ["tax", "proforma", "demand"].includes(b.type));
+  if (!ds.length) return null;
+  return Math.round(ds.reduce((a, b) => a + Math.max(0, (new Date(b.paidOn) - new Date(b.date)) / 864e5), 0) / ds.length);
+}
+function billStage(kid, key) {
+  const k = contracts[kid], x = stops(k).find((y) => String(y.key) === String(key)); if (!x) return;
+  if (dirty && !confirmLeave()) return;
+  roadK = kid; try { localStorage.setItem("ng.roadK", kid); } catch {}
+  doc = fromContract(k, isNaN(+key) ? key : +key, x.lines()); dirty = true; closeDrawer(); render(); road();
+  say(`${x.n} for ${k.title} filled in from the agreement. Check, save and send.`);
+  $("#paper").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+
+// --- money clients hold back: retention until release, TDS until you see it in Form 26AS ---
+function heldBack() {
+  const paid = Object.values(book).filter((b) => b.status === "paid" && ["tax", "proforma", "demand"].includes(b.type));
+  const ret = paid.filter((b) => calc(b).ret > 0 && !b.retPaidOn).map((b) => ({ b, amt: calc(b).ret, due: b.retBy || "" }));
+  const tds = paid.filter((b) => calc(b).tds > 0 && !b.tdsCert).map((b) => { const d = new Date((b.paidOn || b.date) + "T12:00:00"), q = Math.floor(((d.getMonth() + 9) % 12) / 3) + 1; return { b, amt: calc(b).tds, q: `Q${q} ${fyOf(b.paidOn || b.date)}` }; });
+  return { ret, tds };
+}
+async function markDoc(id, patch) { const d = { ...book[id], ...patch }; book[id] = d; LS.set("ng.book", book); if (doc.id === id) Object.assign(doc, patch); if (db) try { await db.collection(base()).doc(id).set({ kind: "doc", doc: d }); } catch {} }
+
+
+// --- advances paid to vendors before their bill; adjusted against the bill later ---
+function advForm() {
+  const vendors = {}; Object.values(pay).forEach((x) => (vendors[x.vendor.name.toLowerCase()] = x.vendor));
+  openDrawer("Advance to a vendor", `<div class="paychq"><div class="pc-l"><span>Advance</span><b>Paid before the bill</b><em>It's adjusted when the vendor's bill comes in.</em></div><img src="${nayoPic("present")}" alt="" style="height:64px;margin:-6px 0"></div>
+    <div class="grid2"><div class="fl" style="grid-column:1/-1"><label for="aV">Vendor</label><input class="inp" id="aV" list="vendorList"></div>
+    <div class="fl"><label for="aA">Amount (₹)</label><input class="inp" id="aA" inputmode="decimal"></div><div class="fl"><label for="aD">Paid on</label><input class="inp" id="aD" type="date" value="${todayStr()}"></div>
+    <div class="fl"><label for="aM">How</label><select class="inp" id="aM">${MODES.map((m) => `<option>${m}</option>`).join("")}</select></div><div class="fl"><label for="aR">UTR / cheque no.</label><input class="inp" id="aR"></div>
+    <div class="fl" style="grid-column:1/-1"><label for="aP">For project</label><select class="inp" id="aP"><option value="">General / office</option>${Object.values(contracts).map((c) => `<option value="${esc(c.id)}" ${c.id === roadK ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
+    <div class="fl" style="grid-column:1/-1"><label for="aN">For</label><input class="inp" id="aN" placeholder="Booking 60 sheets of ply"></div></div>
+    <div class="msg" id="aMsg"></div><div style="display:flex;gap:8px"><button class="btn red" type="button" id="aGo">Save advance</button><button class="btn" type="button" id="aBack">Back</button></div>`);
+  let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); }
+  dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
+  $("#aBack").onclick = () => openPay();
+  $("#aGo").onclick = async () => {
+    const name = $("#aV").value.trim(), amt = num($("#aA").value);
+    if (!name) return ($("#aMsg").textContent = "Add the vendor's name.");
+    if (!(amt > 0)) return ($("#aMsg").textContent = "Add the amount paid.");
+    const known = vendors[name.toLowerCase()] || { name, phone: "", gstin: "" };
+    await savePay({ id: "a" + uid(), kind: "advance", vendor: { ...known, name: known.name || name }, amount: amt, date: $("#aD").value || todayStr(), mode: $("#aM").value, ref: $("#aR").value.trim(), contractId: $("#aP").value, note: $("#aN").value.trim(), used: [], at: new Date().toISOString() });
+    openPay(); say(`Advance of ${money(amt)} to ${name} saved. Adjust it when their bill comes in.`);
+  };
+}
+async function useAdvance(v, amt, date) { // takes from the oldest advances first
+  let left = amt;
+  for (const a of vendorAdvance(v.vendor.name).sort((x, y) => x.date.localeCompare(y.date))) {
+    if (left <= 0.009) break; const take = Math.min(left, advLeft(a));
+    await savePay({ ...a, used: [...(a.used || []), { billId: v.id, amt: r2(take), date }] }); left = r2(left - take);
+  }
+}
+
+
+// --- price lines from what things actually cost you, plus your margin ---
+function rbQuote() {
+  const rb = Object.values(rateBook()).sort((a, b) => a.name.localeCompare(b.name)), mk = num(co.markup ?? 25);
+  if (!rb.length) { say("Your rate book is empty. Add items with rates on vendor bills first."); return; }
+  openDrawer("Price from your rate book", `<div class="dz-hd"><img src="${nayoPic("blueprint")}" alt=""><div><span>Your cost + your margin</span><b>${rb.length} item${rb.length > 1 ? "s" : ""} you've bought</b><em>Pick items and quantities. The client only sees the price.</em></div></div>
+    <div class="grid2"><div class="fl"><label for="rqM">Margin on cost %</label><input class="inp" id="rqM" inputmode="decimal" value="${mk}"></div>
+    <div class="fl"><label for="rqB">Cost to use</label><select class="inp" id="rqB"><option value="last">Latest price</option><option value="best">Best price</option><option value="high">Highest price (safe)</option></select></div></div>
+    <input class="inp" id="rqS" placeholder="Search an item" aria-label="Search items" style="margin:6px 0 8px">
+    <div class="rq">${rb.map((e, i) => `<label class="rq-r" data-q="${esc(e.name.toLowerCase())}"><input type="checkbox" data-rqi="${i}"><span class="nm"><b>${esc(e.name)}</b><em data-rqc="${i}"></em></span><input class="inp" data-rqq="${i}" inputmode="decimal" placeholder="Qty" aria-label="Quantity of ${esc(e.name)}"><span class="pr" data-rqp="${i}"></span></label>`).join("")}</div>
+    <div class="rq-sum" id="rqSum"></div>
+    <button class="btn red" type="button" id="rqGo">Add to ${esc(TYPES[doc.type].name.toLowerCase())}</button>`);
+  const costOf = (e) => { const b = $("#rqB").value; return b === "best" ? e.best : b === "high" ? e.buys.reduce((a, x) => (x.r > a.r ? x : a)) : e.last; };
+  const upd = () => {
+    const m = num($("#rqM").value); let cost = 0, price = 0, n = 0;
+    rb.forEach((e, i) => { const c = costOf(e), r = Math.round(c.r * (1 + m / 100)), q = num(document.querySelector(`[data-rqq="${i}"]`).value) || 0, on = document.querySelector(`[data-rqi="${i}"]`).checked;
+      document.querySelector(`[data-rqc="${i}"]`).textContent = `Cost ₹${c.r.toLocaleString("en-IN")}${c.u ? "/" + c.u : ""} · ${c.vendor}`;
+      document.querySelector(`[data-rqp="${i}"]`).textContent = `₹${r.toLocaleString("en-IN")}`;
+      if (on) { n++; cost += c.r * (q || 1); price += r * (q || 1); } });
+    $("#rqSum").innerHTML = n ? `${n} item${n > 1 ? "s" : ""} · your cost <b>${inr(cost, 0)}</b> · price <b>${inr(price, 0)}</b> before GST · margin <b>${inr(price - cost, 0)}</b>` : "Tick the items to add.";
+  };
+  $("#dBody").addEventListener("input", (e) => { if (e.target.matches("[data-rqq]")) { const i = e.target.dataset.rqq; if (num(e.target.value)) document.querySelector(`[data-rqi="${i}"]`).checked = true; } if (e.target.id === "rqS") { const q = e.target.value.toLowerCase(); document.querySelectorAll(".rq-r").forEach((r) => (r.hidden = !r.dataset.q.includes(q))); } upd(); });
+  $("#dBody").addEventListener("change", upd); upd();
+  $("#rqGo").onclick = async () => {
+    const m = num($("#rqM").value), lines = [];
+    rb.forEach((e, i) => { if (!document.querySelector(`[data-rqi="${i}"]`).checked) return; const c = costOf(e); lines.push({ d: e.name, sac: "", q: String(num(document.querySelector(`[data-rqq="${i}"]`).value) || 1), u: c.u || e.unit || "", r: String(Math.round(c.r * (1 + m / 100))), g: TYPES[doc.type].gst ? 18 : 0, inc: false, cost: c.r }); });
+    if (!lines.length) { say("Tick at least one item."); return; }
+    doc.items = doc.items.filter((it) => String(it.d || "").trim() || num(it.r)).concat(lines);
+    if (m !== num(co.markup ?? 25)) { co.markup = m; saveCo(); }
+    dirty = true; closeDrawer(); render(); say(`${lines.length} line${lines.length > 1 ? "s" : ""} added at your cost + ${m}%.`);
+  };
+}
+function quoteMargin(d) { // only for lines priced from the rate book
+  const ls = d.items.filter((it) => num(it.cost) > 0); if (!ls.length) return null;
+  const c = calc(d), k = c.sub ? (c.sub - c.disc) / c.sub : 1;
+  let cost = 0, price = 0; d.items.forEach((it, i) => { if (num(it.cost) > 0) { cost += num(it.cost) * (num(it.q) || 0); price += c.lines[i].taxable * k; } });
+  return { cost: r2(cost), price: r2(price), margin: r2(price - cost), pct: price ? Math.round((price - cost) / price * 100) : 0, n: ls.length };
 }
 
 // --- GST export for the CA: one Excel file per month (or the whole year) ---
@@ -3975,7 +4310,7 @@ function gstFile(label, from, to) {
     { name: "HSN-SAC summary", w: [12, 40, 8, 10, 10, 14, 8, 14, 12, 12, 12], rows: [["SAC / HSN", "Description", "To", "UQC", "Total qty", "Total value", "Rate %", "Taxable value", "IGST", "CGST", "SGST"], ...G.hsn.map((h) => [h.sac, h.desc, h.to, "OTH", h.q, r2(h.val), h.g, r2(h.tx), r2(h.i), r2(h.c), r2(h.c)])] },
     { name: "Invoices", w: [18, 14, 26, 20, 24, 14, 14, 12, 12, 12, 14, 10], rows: [["Invoice number", "Date", "Client", "GSTIN", "Project", "Taxable value", "CGST", "SGST", "IGST", "Round off", "Invoice value", "Status"], ...G.inv.map((b) => { const c = calc(b); return [b.no, fmtD(b.date), b.client.name || "", String(b.client.gstin || "").toUpperCase(), b.project || "", c.taxable, c.cgst, c.sgst, c.igst, c.round, c.total, b.status === "paid" ? "Paid" : "Sent"]; })] },
   ];
-  const buys = Object.values(pay).filter((v) => v.date >= from && v.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
+  const buys = vBills().filter((v) => v.date >= from && v.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
   const itc = buys.reduce((a, v) => a + num(v.gst), 0);
   sheets[0].rows.splice(10, 0, ["Vendor bills (purchases)", buys.length], ["GST on purchases (input credit, if eligible)", r2(itc)]);
   sheets.push({ name: "Purchases (ITC)", w: [20, 28, 18, 14, 16, 14, 20, 24, 12], rows: [["Vendor GSTIN", "Vendor", "Bill number", "Bill date", "Bill value", "GST in bill", "Category", "Project", "Paid"], ...buys.map((v) => [v.vendor.gstin || "", v.vendor.name, v.no || "", fmtD(v.date), num(v.amount), num(v.gst) || "", v.cat || "", projName(v.contractId), paidOf(v) >= num(v.amount) - 0.009 ? "Yes" : paidOf(v) ? "Part" : "No"])] });
@@ -4139,7 +4474,7 @@ body.client{background:var(--bg)}
 .cl-pass{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
 .cl-pass img{height:64px}.cl-pass .k{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.cl-pass b{display:block;font-weight:400;font-size:17px}.cl-pass span{font-size:12px;color:#a99d92}
 .cl-warn{border:1px dashed #b07a12;background:color-mix(in srgb,#e0a42b 12%,transparent);padding:10px 12px;font-size:13px;margin:10px 0}
-.dues{width:100%;display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"k t w go" "k t l go" "k t n go";align-items:center;gap:0 16px;text-align:left;border:0;background:var(--red);color:#fff;padding:12px 18px;margin:0 0 14px;position:relative;overflow:hidden;
+.dues{width:100%;display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"k t w go" "k t l go" "k t n go" "k t r go";align-items:center;gap:0 16px;text-align:left;border:0;background:var(--red);color:#fff;padding:12px 18px;margin:0 0 14px;position:relative;overflow:hidden;
  background-image:repeating-linear-gradient(135deg,transparent 0 16px,rgba(255,255,255,.05) 16px 17px)}
 .dues .dk{grid-area:k;font-size:10px;letter-spacing:2.4px;text-transform:uppercase;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.8}
 .dues .dt{grid-area:t;font-weight:200;font-size:34px;letter-spacing:-1px;line-height:1}
@@ -4148,7 +4483,7 @@ body.client{background:var(--bg)}
 .dues .dn{grid-area:n;font-size:12.5px;opacity:.9}
 .dues .dgo{grid-area:go;font-weight:700;font-size:13px;border:1.5px solid rgba(255,255,255,.7);padding:8px 12px;white-space:nowrap}
 .dues.ok{background:var(--char);grid-template-areas:"k t w";grid-template-columns:auto auto 1fr}
-@media(max-width:560px){.dues{grid-template-columns:auto 1fr;grid-template-areas:"k t" "k w" "k l" "k n" "k go";gap:2px 12px}.dues .dgo{justify-self:start;margin-top:6px}.dues.ok{grid-template-areas:"k t" "k w";grid-template-columns:auto 1fr}}
+@media(max-width:560px){.dues{grid-template-columns:auto 1fr;grid-template-areas:"k t" "k w" "k l" "k n" "k r" "k go";gap:2px 12px}.dues .dgo{justify-self:start;margin-top:6px}.dues.ok{grid-template-areas:"k t" "k w";grid-template-columns:auto 1fr}}
 .dz-hd{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
 .dz-hd img{height:70px}.dz-hd span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.dz-hd b{display:block;font-weight:300;font-size:26px;letter-spacing:-.6px}.dz-hd em{font-style:normal;font-size:12px;color:#a99d92}
 .dz-c{border:1px solid var(--line);background:var(--chip);margin-bottom:10px}
@@ -4165,6 +4500,109 @@ body.client{background:var(--bg)}
 .gm-t .mn{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;font-weight:800;color:var(--sub)}.gm-t b{font-weight:300;font-size:16px}.gm-t .ct{font-size:11px;color:var(--sub)}
 .gm-t.now{box-shadow:inset 0 -3px 0 var(--red)}.gm-t:disabled{opacity:.4}
 .gm-t:not(:disabled):hover{background:var(--char);color:#fff}.gm-t:not(:disabled):hover .mn,.gm-t:not(:disabled):hover .ct{color:#c9bfb6}
+.pl{width:100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border:0;border-top:1px solid #3a3330;background:linear-gradient(90deg,rgba(201,37,44,.14),transparent 60%);color:#fff;padding:12px 18px;text-align:left}
+.pl-k{font-size:10px;letter-spacing:2.2px;text-transform:uppercase;font-weight:800;color:#e8b4b6}
+.pl b{font-weight:300;font-size:24px;letter-spacing:-.6px;color:#7fd3a0}.pl b.neg{color:#ff8a8f}
+.pl-s{font-size:12px;color:#a99d92}.pl-c{font-size:12px;color:#c9bfb6}.pl-w{font-size:12px;font-weight:700;color:#ff8a8f}
+.pl-go{margin-left:auto;font-size:12.5px;font-weight:700;color:#fff;border-bottom:1px solid #c9252c}
+.dz-hd b.neg{color:#ff8a8f}
+.pf{border:1px solid var(--line);background:var(--chip);padding:12px 14px;margin-bottom:10px}.pf.on{box-shadow:inset 4px 0 0 var(--red)}
+.pf header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.pf header b{display:block;font-size:15px}.pf header span{font-size:12px;color:var(--sub)}
+.pf-m{text-align:right}.pf-m span{display:block}.pf-m b{font-weight:300;font-size:22px;color:#1f8f4e}.pf-m.neg b{color:var(--red)}
+.pf-bars{display:grid;gap:6px;margin:10px 0}
+.pf-bars div{display:grid;grid-template-columns:96px minmax(0,1fr) 70px;align-items:center;gap:8px;font-size:12px}
+.pf-bars span{color:var(--sub)}.pf-bars b{text-align:right;font-weight:600}
+.pf-bars i{height:10px;display:block;background:#d9d0c7}.pf-bars i.v{background:repeating-linear-gradient(135deg,#cfc5bb 0 5px,#e2dad2 5px 10px)}.pf-bars i.r{background:var(--char)}.pf-bars i.c{background:var(--red)}
+.pf-cash{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px dashed var(--line);padding-top:8px}
+.pf-cash span{display:block;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--sub)}.pf-cash b{font-weight:400}
+.pf-cash.neg div:last-child b{color:var(--red)}
+.pf-w{margin:8px 0 0;font-size:12.5px;color:var(--red);font-weight:600}.pf-n{margin:6px 0 0;font-size:12px;color:var(--sub)}
+.fc-strip{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;border:1px solid var(--line);background:var(--chip);padding:10px 16px;text-align:left;color:var(--ink)}
+.fc-strip .fk{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:800;color:var(--sub)}
+.fc-strip .in{color:#1f8f4e;font-weight:600}.fc-strip .out{color:var(--red);font-weight:600}.fc-strip b{font-weight:300;font-size:20px}
+.fc-strip .sh{background:var(--red);color:#fff;font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;padding:3px 8px}
+.fc-strip .go{margin-left:auto;font-weight:700;font-size:12.5px;color:var(--red)}
+.fc-strip.short{border-color:var(--red)}
+.fc-seg{margin-bottom:12px}
+.fc-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--char);color:#fff;box-shadow:inset 0 -3px 0 var(--red)}
+.fc-top div{padding:10px 12px}.fc-top span{display:block;font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:#a99d92}
+.fc-top b{font-weight:300;font-size:20px}.fc-top .in{color:#7fd3a0}.fc-top .out,.fc-top .neg{color:#ff8a8f}
+.fc-chart{border:1px solid var(--line);border-top:0;background:var(--chip);padding:10px 10px 8px}
+.fc-chart svg{width:100%;height:150px;display:block}
+.fc-x{display:flex}.fc-x span{flex:1;font-size:9px;color:var(--sub);text-align:center;white-space:nowrap;overflow:hidden}
+.fc-key{display:flex;gap:6px 12px;align-items:center;font-size:11px;color:var(--sub);margin-top:6px}
+.fc-key i{width:10px;height:10px;display:inline-block;margin-right:-6px}.fc-key .k1{background:var(--ink)}.fc-key .k2{background:var(--red)}.fc-key .k3{background:#e0a42b;height:3px}
+.fc-wk{border:1px solid var(--line);background:var(--chip);margin-bottom:8px}.fc-wk.short{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.fc-wk header{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px dashed var(--line);font-size:13px}.fc-wk.short header span{color:var(--red);font-weight:700}
+.fc-r{display:flex;justify-content:space-between;gap:10px;padding:6px 12px;font-size:12.5px}.fc-r em{color:var(--red);font-style:normal}
+.fc-r b{white-space:nowrap}.fc-r.in b{color:#1f8f4e}.fc-r.out b{color:var(--red)}
+.stg-h,.stg{display:grid;grid-template-columns:minmax(0,1fr) 62px 62px 138px;gap:6px;align-items:center}
+.stg-h.dz,.stg.dz{grid-template-columns:minmax(0,1fr) 62px 138px}
+.stg-h span{font-size:9.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--sub);font-weight:700}
+.stg{margin-bottom:6px}
+@media(max-width:560px){.stg-h{display:none}.stg,.stg.dz{grid-template-columns:62px 62px minmax(0,1fr)}.stg.dz{grid-template-columns:62px minmax(0,1fr)}.stg [data-sn]{grid-column:1/-1}}
+.bud{border:1px solid var(--line);background:var(--chip);padding:12px 14px;margin-top:12px}
+.bud-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}.bud-h img{height:54px}.bud-h b{display:block}.bud-h span{font-size:12px;color:var(--sub)}
+.bud-sum{margin-top:8px;font-size:12.5px;padding:8px 10px;background:var(--bg);border-left:3px solid var(--red)}.bud-sum .neg{color:var(--red)}
+.pl-f{font-size:12px;font-weight:700;color:#7fd3a0}.pl-f.neg{color:#ff8a8f}
+.pf-fc{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;background:var(--bg);padding:8px 10px;border-left:3px solid #1f8f4e;margin-bottom:8px}
+.pf-fc.neg{border-left-color:var(--red)}.pf-fc span{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--sub);font-weight:700}
+.pf-fc b{font-weight:600}.pf-fc.neg b{color:var(--red)}.pf-fc em{font-style:normal;font-size:12px;color:var(--sub)}
+.pf-bud{display:grid;gap:5px;margin-bottom:8px}
+.pf-bud div{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}
+.pf-bud i{height:8px;background:#e6ded6;display:block;position:relative}.pf-bud u{position:absolute;left:0;top:0;bottom:0;background:var(--char)}
+.pf-bud .near u{background:#e0a42b}.pf-bud .over u{background:var(--red)}.pf-bud .over b{color:var(--red)}
+.pf-bud b{font-weight:600;white-space:nowrap}.pf-bud small{font-weight:400;color:var(--sub)}
+.pf-x{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px dashed var(--red);padding:8px 10px;margin-bottom:8px}
+.pf-x b{display:block;color:var(--red);font-size:13px}.pf-x span{font-size:11.5px;color:var(--sub)}
+.it-h{display:flex;gap:8px;align-items:baseline;margin:12px 0 6px}.it-h b{font-size:12px;letter-spacing:1.2px;text-transform:uppercase}.it-h span{font-size:11.5px;color:var(--sub)}
+.it-r{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px 84px 26px;gap:5px;margin-bottom:6px;align-items:center}
+.it-hint{grid-column:1/-1;font-size:11.5px;color:var(--sub);margin-top:-2px}.it-hint.dear{color:var(--red)}.it-hint.good{color:#1f8f4e}
+@media(max-width:560px){.it-r{grid-template-columns:52px 58px minmax(0,1fr) 26px}.it-r [data-in]{grid-column:1/-1}}
+.dz-btns{display:flex;gap:6px;margin-left:auto}
+.rb{display:grid;gap:6px}.rb-r{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr;gap:8px;align-items:center;border:1px solid var(--line);background:var(--chip);padding:8px 12px}
+.rb-r b{display:block;font-size:13px}.rb-r span{font-size:11px;color:var(--sub)}.rb-p span{font-weight:700;font-size:13px;color:var(--ink)}.rb-p .best{color:#1f8f4e}.rb-p .up{color:var(--red)}.rb-p em{display:block;font-style:normal;font-size:11px;color:var(--sub)}
+.paywarn{border:1px solid var(--red);background:color-mix(in srgb,var(--red) 8%,transparent);padding:10px 12px;display:grid;gap:3px;color:var(--ink)}.paywarn b{color:var(--red)}.paywarn span{font-size:12.5px}
+.dues .dr{grid-area:r;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.16);padding:2px 8px;justify-self:start}
+.rtb{border:1px solid var(--red);background:var(--chip);margin-bottom:12px}
+.rtb header{display:flex;gap:10px;align-items:center;background:var(--red);color:#fff;padding:10px 12px}.rtb header img{height:56px}
+.rtb header span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;font-weight:800;opacity:.85}.rtb header b{display:block;font-weight:300;font-size:24px}.rtb header em{font-style:normal;font-size:12px;opacity:.85}
+.rtb-r{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px}.rtb-r+.rtb-r{border-top:1px solid var(--line)}
+.rtb-r b{display:block;font-size:13.5px}.rtb-r span{display:block;font-size:12px;color:var(--sub)}.rtb-r em{font-style:normal;font-size:11px;color:var(--red);font-weight:700}
+.rtb-a{display:flex;gap:10px;align-items:center}
+.dz-c header .spd{display:block;font-style:normal;font-size:11px;color:var(--sub)}.dz-c header .spd.slow{color:var(--red);font-weight:700}.dz-c header .spd.fast{color:#1f8f4e}
+.fc-top em{display:block;font-style:normal;font-size:10.5px;color:#a99d92}
+.fc-key .k4{background:repeating-linear-gradient(45deg,var(--ink) 0 2px,transparent 2px 4px);opacity:.6}
+.fc-r.exp{opacity:.6}.fc-r.exp b{font-weight:400}.fc-r small{display:block;font-size:10.5px;color:var(--sub)}
+.fc-r.gst span::before{content:"GST";font-size:9px;font-weight:800;letter-spacing:1px;border:1px solid currentColor;padding:0 4px;margin-right:6px;color:#b07a12}
+.fc-r.fix span::before{content:"FIXED";font-size:9px;font-weight:800;letter-spacing:1px;border:1px solid currentColor;padding:0 4px;margin-right:6px;color:var(--sub)}
+.fx{border:1px solid var(--line);background:var(--chip);margin-bottom:10px}
+.fx summary{cursor:pointer;padding:10px 12px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;list-style:none}.fx summary::-webkit-details-marker{display:none}
+.fx summary b{font-size:13px}.fx summary span{font-size:12px;color:var(--sub)}.fx summary::after{content:"▾";margin-left:auto;color:var(--sub)}
+.fx-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:6px 12px;border-top:1px solid var(--line);font-size:13px}
+.fx-add{display:grid;grid-template-columns:minmax(0,1fr) 110px 60px auto;gap:6px;padding:10px 12px;border-top:1px dashed var(--line)}
+@media(max-width:560px){.fx-add{grid-template-columns:1fr 1fr}.fx-add #fxN{grid-column:1/-1}}
+.tot .less{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#c9bfb6;padding:3px 0}.tot .less span:last-child{white-space:nowrap}
+.hb{border:1px solid var(--line);background:var(--chip);margin:12px 0}
+.hb header{display:flex;gap:10px;align-items:center;background:var(--char);color:#fff;padding:10px 12px}.hb header img{height:52px}
+.hb header span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;font-weight:800;color:#e8b4b6}.hb header b{display:block;font-weight:300;font-size:22px}.hb header em{font-style:normal;font-size:12px;color:#a99d92}
+.hb-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.hb-r b{font-size:13px}.hb-r span{display:block;font-size:11.5px;color:var(--sub)}.hb-r.due span{color:var(--red);font-weight:700}
+@media(max-width:560px){.hb-r{grid-template-columns:1fr auto}.hb-r>div{grid-column:1/-1}}
+.adv{border:1px dashed var(--line);background:var(--chip);margin:10px 0}
+.adv header{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px dashed var(--line)}.adv header span{font-size:12px;color:var(--sub)}
+.adv-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 12px}.adv-r+.adv-r{border-top:1px solid var(--line)}
+.adv-r b{font-size:13px}.adv-r span{display:block;font-size:11.5px;color:var(--sub)}.adv-a{text-align:right}.adv-r.used{opacity:.55}
+.adv-use{width:100%;display:grid;gap:2px;text-align:left;border:1.5px dashed #b07a12;background:color-mix(in srgb,#e0a42b 10%,transparent);padding:10px 12px;margin:10px 0;color:var(--ink)}
+.adv-use span{font-size:12px;color:var(--sub)}.adv-use.on{border-style:solid;background:color-mix(in srgb,#e0a42b 22%,transparent)}
+.rq{display:grid;gap:5px;max-height:46vh;overflow:auto}
+.rq-r{display:grid;grid-template-columns:22px minmax(0,1fr) 70px 80px;gap:8px;align-items:center;border:1px solid var(--line);background:var(--chip);padding:8px 10px;cursor:pointer}
+.rq-r .nm b{display:block;font-size:13px}.rq-r .nm em{font-style:normal;font-size:11px;color:var(--sub)}.rq-r .pr{text-align:right;font-weight:700}
+.rq-r:has(input:checked){border-color:var(--char);box-shadow:inset 3px 0 0 var(--red)}
+.rq-sum{font-size:12.5px;margin:10px 0;padding:8px 10px;background:var(--bg);border-left:3px solid var(--red)}
+.qm{margin-top:10px;background:var(--char);color:#fff;padding:10px 12px;box-shadow:inset 0 -3px 0 var(--red)}
+.qm span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:800}.qm b{font-weight:300;font-size:22px;color:#7fd3a0}.qm em{display:block;font-style:normal;font-size:11.5px;color:#a99d92}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
