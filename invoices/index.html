@@ -3637,11 +3637,11 @@ async function connect() {
   } catch (e) { console.warn(e); }
 }
 function receiptLine(r) {
-  const src = book[r.forDoc] || {}, mode = /^\d{6}$/.test(String(r.paidRef || "").trim()) ? "Cheque" : "Bank transfer";
+  const src = book[r.forDoc] || {}, mode = r.mode || (/^\d{6}$/.test(String(r.paidRef || "").trim()) ? "Cheque" : "Bank transfer");
   const amt = calc(r).total, before = receiptsFor(src.id).filter((x) => x.id !== r.id).reduce((a, x) => a + calc(x).total, 0), dueNow = src.items ? r2(calc(src).net - before) : 0;
   const tail = !src.items ? "" : amt > dueNow + 0.009 ? `\nIncludes ${inr(r2(amt - Math.max(0, dueNow)))} extra, kept as your advance and adjusted on your next bill.` : amt < dueNow - 0.5 ? `\nPart payment: ${inr(r2(dueNow - amt))} still due on this bill.` : "";
   const c = src.items ? calc(src) : { tds: 0, ret: 0, total: 0 }, held = [c.tds ? `TDS ${inr(c.tds)} deducted by you` : "", c.ret ? `retention ${inr(c.ret)} held till ${src.retBy ? fmtD(src.retBy) : "release"}` : ""].filter(Boolean).join(", ");
-  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${r.paidRef ? `${mode}, ref. ${r.paidRef}` : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}${tail}`;
+  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}${held ? ` (bill ${inr(c.total)}; ${held})` : ""}\n${mode === "Cash" ? `Cash, received by ${co.sign?.name || "Nayash Group"}` : r.paidRef ? `${mode}, ref. ${r.paidRef}` : r.mode ? mode : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}${tail}`;
 }
 function receiptFor(src) {
   const r = blank("receipt");
@@ -4060,11 +4060,13 @@ function payNow(v) {
     <div class="msg" id="yMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="yGo">Record payment</button><button class="btn" type="button" id="yBack">Back</button></div>`);
   if ($("#yAdv")) $("#yAdv").onclick = () => { const av = vendorAdvance(v.vendor.name).reduce((a, x) => a + advLeft(x), 0); $("#yA").value = r2(Math.min(av, bal)); if (![...$("#yM").options].some((o) => o.value === ADJ)) $("#yM").add(new Option(ADJ, ADJ)); $("#yM").value = ADJ; $("#yR").value = "Advance"; $("#yAdv").classList.add("on"); };
   $("#yBack").onclick = () => openPay();
-  let okAnyway = false;
+  let okAnyway = false, okCash = false;
   $("#yGo").onclick = async () => {
     const a = num($("#yA").value); if (!(a > 0)) return ($("#yMsg").textContent = "Enter the amount paid.");
     if (a > bal + 0.009) return ($("#yMsg").textContent = `That's more than the ${money(bal)} left on this bill.`);
     const k = contracts[v.contractId], isAdj = $("#yM").value === ADJ;
+    if ($("#yM").value === "Cash" && !okCash) { const dayCash = vBills().filter((x) => x.vendor.name.toLowerCase() === v.vendor.name.toLowerCase()).flatMap((x) => (x.pays || []).filter((p) => p.mode === "Cash" && p.date === ($("#yD").value || todayStr()))).reduce((s2, p) => s2 + num(p.amt), 0);
+      if (dayCash + a > 10000) { okCash = true; $("#yMsg").innerHTML = `<div class="paywarn"><b>Over ₹10,000 in cash to ${esc(v.vendor.name)} in one day.</b><span>Cash payments to one person above ₹10,000 a day usually can't be claimed as a business expense for income tax. Paying by bank transfer or UPI keeps it claimable. Tap again to record it anyway.</span></div>`; $("#yGo").textContent = "Record cash anyway"; return; } }
     if (isAdj) { const av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0); if (a > av + 0.009) return ($("#yMsg").textContent = `Only ${money(av)} of advance is left with ${v.vendor.name}.`); }
     if (k && !okAnyway && !isAdj) { const P = profitOf(k), after = P.cash - a;
       if (after < 0) { okAnyway = true; $("#yMsg").innerHTML = `<div class="paywarn"><b>${esc(k.title)} would go ${lakh(-after)} into your own pocket.</b><span>${esc(k.client.name || "The client")} has paid ${lakh(P.recd)}; vendors on this project would be paid ${lakh(P.paidOut + a)}.${owed().some((o) => o.b.contractId === k.id) ? " There are bills due from the client: chase those first." : " Bill the next stage before paying, if you can."}</span></div>`; $("#yGo").textContent = "Record anyway"; return; } }
@@ -4411,7 +4413,7 @@ function payCard() {
   const v = settleView(doc.id), extra = v.rows.reduce((a, x) => a + x.extra, 0);
   el.hidden = false;
   el.innerHTML = `<div class="pc-h"><span>Payments</span><b class="${v.left > 0.5 ? "" : "ok"}">${v.left > 0.5 ? `${money(v.left)} to receive` : "Fully paid"}</b></div>
-    ${v.rows.length ? v.rows.map((x) => `<div class="pc-r"><span>${fmtD(x.r.paidOn || x.r.date)} · ${esc(x.r.no)}${x.r.paidRef ? " · " + esc(x.r.paidRef) : ""}</span><b>${money(x.amt)}</b></div>`).join("") : `<div class="pc-r none">Nothing received yet.</div>`}
+    ${v.rows.length ? v.rows.map((x) => `<div class="pc-r"><span>${fmtD(x.r.paidOn || x.r.date)} · ${esc(x.r.no)} · ${isCash(x.r) ? "<b>Cash</b>" : esc(x.r.mode || "Bank") + (x.r.paidRef ? " " + esc(x.r.paidRef) : "")}</span><b>${money(x.amt)}</b></div>`).join("") : `<div class="pc-r none">Nothing received yet.</div>`}
     ${extra > 0.009 ? `<div class="pc-x">${money(extra)} extra is kept as ${esc(doc.client.name || "the client")}'s advance. It comes off their next bill.</div>` : ""}
     <button type="button" class="btn pc-go ${v.left > 0.5 ? "" : "quiet"}" id="bRecPay">${v.left > 0.5 ? "₹ Record a payment" : "Record another payment"}</button>`;
   $("#bRecPay").onclick = () => recordPayment(b);
@@ -4421,15 +4423,27 @@ function recordPayment(bill) {
   openDrawer("Record a payment", `<div class="paychq in"><div class="pc-l"><span>Received from</span><b>${esc(bill.client.name || "Client")}</b><em>Against ${esc(TYPES[bill.type].name.toLowerCase())} ${esc(bill.no)} · ${money(calc(bill).net)}</em></div><div class="pc-r"><span>Still to receive</span><b>${money(def)}</b></div></div>
     <div class="grid2"><div class="fl" style="grid-column:1/-1"><label for="rpA">Amount received (₹)</label><input class="inp big" id="rpA" inputmode="decimal" value="${def || ""}"></div>
     <div class="fl"><label for="rpD">Received on</label><input class="inp" id="rpD" type="date" value="${todayStr()}"></div>
-    <div class="fl"><label for="rpM">How</label><select class="inp" id="rpM">${["Bank transfer", "UPI", "Cheque"].map((m) => `<option>${m}</option>`).join("")}</select></div>
+    <div class="fl"><label for="rpM">How</label><select class="inp" id="rpM">${["Bank transfer", "UPI", "Cheque", "Cash"].map((m) => `<option>${m}</option>`).join("")}</select></div>
     <div class="fl" style="grid-column:1/-1"><label for="rpR">UTR / cheque no.</label><input class="inp" id="rpR"></div></div>
     <div class="rp-note" id="rpNote"></div>
+    <div class="rp-cash" id="rpCash" hidden></div>
     <div class="msg" id="rpMsg"></div><button class="btn red" type="button" id="rpGo" style="width:100%;justify-content:center">Save payment and make receipt</button>`);
   const note = () => { const a = num($("#rpA").value); $("#rpNote").innerHTML = !a ? "" : a > def + 0.009 ? `<b>${money(r2(a - def))} more than the bill.</b> The bill will be marked paid and the extra kept as ${esc(bill.client.name || "the client")}'s advance, taken off their next bill. GST on the extra is shown on the receipt.` : a < def - 0.5 ? `<b>Part payment.</b> ${money(r2(def - a))} will still be due on this bill.` : `<b>Pays the bill in full.</b>`; };
-  $("#rpA").oninput = note; note();
+  const cashCheck = () => { // returns a reason to block, or ""
+    const box = $("#rpCash"), cash = $("#rpM").value === "Cash"; box.hidden = !cash; $("#rpR").closest(".fl").style.display = cash ? "none" : "";
+    if (!cash) return "";
+    const a = num($("#rpA").value), C = cashSoFar(bill, $("#rpD").value || todayStr()), proj = r2(C.project + a), day = r2(C.day + a), worst = Math.max(proj, day), room = r2(CASH_LIMIT - 1 - Math.max(C.project, C.day));
+    const bad = a >= CASH_LIMIT ? "This one payment is ₹2 lakh or more in cash." : day >= CASH_LIMIT ? `With this, ${bill.client.name || "this client"} would have paid ${money(day)} in cash today.` : proj >= CASH_LIMIT ? `With this, cash on ${bill.project || "this project"} would reach ${money(proj)}. One contract can count as one event.` : "";
+    box.className = "rp-cash" + (bad ? " stop" : worst >= CASH_LIMIT * 0.75 ? " near" : "");
+    box.innerHTML = `<b>${bad ? "Can't take this in cash" : "Cash limit: under ₹2,00,000"}</b><div class="rc-bar"><i style="width:${Math.min(100, worst / CASH_LIMIT * 100).toFixed(1)}%"></i></div>
+      <span>Cash already from ${esc(bill.client.name || "this client")}: ${money(C.project)} on this project · ${money(C.day)} today.${bad ? ` ${bad} The income-tax penalty is equal to the whole amount, charged to Nayash. Ask for a bank transfer or UPI${room > 0 ? `, or take at most ${money(room)} in cash` : ""}.` : ` You can take up to ${money(Math.max(0, room))} more in cash from them.`}</span>`;
+    return bad;
+  };
+  $("#rpA").oninput = () => { note(); cashCheck(); }; $("#rpM").onchange = cashCheck; $("#rpD").onchange = cashCheck; note(); cashCheck();
   $("#rpGo").onclick = async () => {
     const a = num($("#rpA").value); if (!(a > 0)) return ($("#rpMsg").textContent = "Enter the amount received.");
-    const r = receiptFor(bill); r.paidOn = $("#rpD").value || todayStr(); r.date = r.paidOn; r.paidRef = [$("#rpM").value === "Bank transfer" ? "" : $("#rpM").value, $("#rpR").value.trim()].filter(Boolean).join(" ");
+    const stop = cashCheck(); if (stop) return ($("#rpMsg").textContent = "This cash payment would break the ₹2 lakh limit. Take it by bank transfer or UPI.");
+    const r = receiptFor(bill); r.mode = $("#rpM").value; r.paidOn = $("#rpD").value || todayStr(); r.date = r.paidOn; r.paidRef = r.mode === "Cash" ? "Cash" : $("#rpR").value.trim();
     r.items[0].r = String(a); r.items[0].d = receiptLine(r); r.status = "paid";
     doc = r; dirty = true; closeDrawer(); await saveDoc();
     const after = settleView(bill.id), mine = after.rows.find((x) => x.r.id === doc.id);
@@ -4438,6 +4452,19 @@ function recordPayment(bill) {
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="rpPdf">Download receipt</button><button class="btn" type="button" id="rpBack">Back to the bill</button><button class="btn" type="button" data-close>Done</button></div>`);
     $("#rpPdf").onclick = () => { closeDrawer(); $("#bPdf").click(); };
     $("#rpBack").onclick = () => { doc = JSON.parse(JSON.stringify(book[bill.id])); dirty = false; closeDrawer(); render(); };
+  };
+}
+
+
+// --- cash: the ₹2 lakh limit (Income-tax Act 2025 s.186, earlier s.269ST) per person per day, per transaction, per event ---
+const CASH_LIMIT = 200000;
+const isCash = (r) => r.type === "receipt" && (r.mode === "Cash" || /^cash\b/i.test(String(r.paidRef || "")));
+function cashSoFar(bill, date) {
+  const rs = Object.values(book).filter(isCash), who = String(bill.client.name || "").trim().toLowerCase();
+  const sameWho = (r) => String((book[r.forDoc] || r).client.name || "").trim().toLowerCase() === who;
+  return {
+    project: r2(rs.filter((r) => creditKey(book[r.forDoc] || r) === creditKey(bill)).reduce((a, r) => a + calc(r).total, 0)),
+    day: r2(rs.filter((r) => sameWho(r) && (r.paidOn || r.date) === date).reduce((a, r) => a + calc(r).total, 0)),
   };
 }
 
@@ -4501,6 +4528,9 @@ function gstFile(label, from, to) {
   const buys = vBills().filter((v) => v.date >= from && v.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
   const itc = buys.reduce((a, v) => a + num(v.gst), 0);
   const AV = advInPeriod(from, to);
+  const cashR = Object.values(book).filter((r) => isCash(r) && (r.paidOn || r.date) >= from && (r.paidOn || r.date) <= to).sort((a, b) => (a.paidOn || a.date).localeCompare(b.paidOn || b.date));
+  if (cashR.length) { sheets.push({ name: "Cash received", w: [14, 18, 26, 26, 18, 14, 22], rows: [["Date", "Receipt", "Client", "Project", "Against bill", "Cash", "Cash on this project so far"], ...cashR.map((r) => { const bl = book[r.forDoc] || r; return [fmtD(r.paidOn || r.date), r.no, bl.client.name || "", bl.project || "", bl.no || "", calc(r).total, cashSoFar(bl, r.paidOn || r.date).project]; })] });
+    sheets[0].rows.splice(10, 0, ["Cash received in this period", r2(cashR.reduce((a, r) => a + calc(r).total, 0))]); }
   if (AV.A.length || AV.B.length) {
     sheets.splice(4, 0, { name: "Advances (11A-11B)", w: [14, 16, 26, 20, 16, 8, 14, 12, 12, 12, 16], rows: [["Table", "Date", "Client", "Receipt / invoice", "Place of supply", "Rate %", "Taxable value", "CGST", "SGST", "IGST", "Advance incl. GST"],
       ...AV.A.map((x) => ["11A received", fmtD(x.date), x.client, x.no, x.pos, 18, x.taxable, x.cgst, x.sgst, x.igst, x.gross]),
@@ -4509,7 +4539,7 @@ function gstFile(label, from, to) {
   }
   sheets[0].rows.splice(10, 0, ["Vendor bills (purchases)", buys.length], ["GST on purchases (input credit, if eligible)", r2(itc)]);
   sheets.push({ name: "Purchases (ITC)", w: [20, 28, 18, 14, 16, 14, 20, 24, 12], rows: [["Vendor GSTIN", "Vendor", "Bill number", "Bill date", "Bill value", "GST in bill", "Category", "Project", "Paid"], ...buys.map((v) => [v.vendor.gstin || "", v.vendor.name, v.no || "", fmtD(v.date), num(v.amount), num(v.gst) || "", v.cat || "", projName(v.contractId), paidOf(v) >= num(v.amount) - 0.009 ? "Yes" : paidOf(v) ? "Part" : "No"])] });
-  return { blob: xlsx(sheets), count: S.n + buys.length + AV.A.length + AV.B.length };
+  return { blob: xlsx(sheets), count: S.n + buys.length + AV.A.length + AV.B.length + cashR.length };
 }
 $("#bGst").onclick = () => {
   const fy = fyOf(todayStr()), y0 = 2000 + +fy.slice(0, 2), months = [];
@@ -4822,6 +4852,9 @@ body.client{background:var(--bg)}
 .paychq.in{box-shadow:inset 0 -3px 0 #1f8f4e}
 .inp.big{font-size:22px;font-weight:300;padding:12px}
 .rp-note{font-size:12.5px;margin:8px 0;padding:8px 10px;background:var(--bg);border-left:3px solid #1f8f4e}.rp-note:empty{display:none}
+.rp-cash{margin:8px 0;padding:10px 12px;border:1.5px solid #1f8f4e;background:color-mix(in srgb,#1f8f4e 7%,transparent);display:grid;gap:6px;font-size:12.5px}
+.rp-cash.near{border-color:#e0a42b;background:color-mix(in srgb,#e0a42b 10%,transparent)}.rp-cash.stop{border-color:var(--red);background:color-mix(in srgb,var(--red) 8%,transparent)}.rp-cash.stop b{color:var(--red)}
+.rc-bar{height:8px;background:#e6ded6;position:relative}.rc-bar i{position:absolute;left:0;top:0;bottom:0;background:#1f8f4e}.rp-cash.near .rc-bar i{background:#e0a42b}.rp-cash.stop .rc-bar i{background:var(--red)}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
