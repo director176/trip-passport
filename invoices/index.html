@@ -3283,6 +3283,8 @@ function totRows(d, c, edit) {
     if (!d.contractId) h += R("Round off", (c.round >= 0 ? "+ " : "− ") + inr(Math.abs(c.round)), "tR");
   }
   h += `<div class="g"><span>${d.type === "receipt" ? "RECEIVED" : "TOTAL"}</span><b id="tTot">${money(c.total)}</b></div>`;
+  if (d.type === "receipt") { const ex = receiptExtra(d); if (ex > 0.009) { const t = advTax(ex, intraOf(book[d.forDoc] || d));
+    h += `<div class="rv"><b>Advance received: receipt voucher</b><div class="less"><span>Advance (incl. GST 18%)</span><span>${inr(t.gross)}</span></div><div class="less"><span>Taxable value</span><span>${inr(t.taxable)}</span></div>${t.igst ? `<div class="less"><span>IGST 18%</span><span>${inr(t.igst)}</span></div>` : `<div class="less"><span>CGST 9%</span><span>${inr(t.cgst)}</span></div><div class="less"><span>SGST 9%</span><span>${inr(t.sgst)}</span></div>`}<div class="less"><span>Place of supply</span><span>${esc((book[d.forDoc] || d).client.state || co.state)}</span></div></div>`; } }
   const less = [];
   if (d.tds && T.gst) less.push([`Less TDS ${esc(d.tdsPct)}% (deducted by client)`, c.tds]);
   if (c.ret) less.push([`Less retention ${esc(String(d.retPct))}% (held${d.retBy ? " till " + fmtD(d.retBy) : ""})`, c.ret]);
@@ -4121,8 +4123,9 @@ function gstDueList(fromD, toD) { // GST to pay on the 20th for each month's sal
     if (due < fromD || due > toD) continue;
     const outG = Object.values(book).filter((d) => d.type === "tax" && d.status !== "draft" && (d.date || "").startsWith(ym)).reduce((a, d) => a + calc(d).gst, 0);
     const itc = vBills().filter((v) => (v.date || "").startsWith(ym)).reduce((a, v) => a + num(v.gst), 0);
-    const amt = r2(outG - itc), label = new Date(m.getFullYear(), m.getMonth(), 15).toLocaleDateString("en-IN", { month: "long" });
-    if (amt > 0.5) out.push({ due, amt, label, outG: r2(outG), itc: r2(itc), part: ym === todayStr().slice(0, 7) });
+    const mEnd = `${ym}-${String(new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()).padStart(2, "0")}`, AV = advInPeriod(`${ym}-01`, mEnd);
+    const amt = r2(outG - itc + AV.aTax - AV.bTax), label = new Date(m.getFullYear(), m.getMonth(), 15).toLocaleDateString("en-IN", { month: "long" });
+    if (amt > 0.5) out.push({ due, amt, label, outG: r2(outG + AV.aTax - AV.bTax), itc: r2(itc), part: ym === todayStr().slice(0, 7) });
   }
   return out;
 }
@@ -4362,8 +4365,36 @@ async function settle(id) {
 function creditAvail(key, exceptId) { // extra money a client sent, not yet used on a bill
   const all = Object.values(book), billOf = (r) => book[r.forDoc] || r;
   const inn = all.filter((r) => r.type === "receipt" && num(r.excess) > 0 && creditKey(billOf(r)) === key).reduce((a, r) => a + num(r.excess), 0);
-  const used = all.filter((d) => d.id !== exceptId && num(d.advAdj) > 0 && creditKey(d) === key).reduce((a, d) => a + num(d.advAdj), 0);
+  const replaced = new Set(all.filter((b) => b.fromDoc).map((b) => b.fromDoc));
+  const used = all.filter((d) => d.id !== exceptId && !replaced.has(d.id) && num(d.advAdj) > 0 && creditKey(d) === key).reduce((a, d) => a + num(d.advAdj), 0);
   return r2(inn - used);
+}
+
+
+// --- GST on client advances: due when the money arrives, adjusted when the tax invoice goes out ---
+function receiptExtra(r) { // the part of a receipt that's more than what was due on its bill
+  const src = r.forDoc && book[r.forDoc]; if (!src || !src.items) return 0;
+  const before = receiptsFor(src.id).filter((x) => x.id !== r.id && ((x.paidOn || x.date) + (x.savedAt || "")) <= ((r.paidOn || r.date) + (r.savedAt || "~"))).reduce((a, x) => a + calc(x).total, 0);
+  return Math.max(0, r2(calc(r).total - Math.max(0, calc(src).net - before)));
+}
+function advTax(gross, intra) { const tx = r2(gross / 1.18), g = r2(gross - tx), c = intra ? r2(g / 2) : 0; return { gross: r2(gross), taxable: tx, gst: g, cgst: c, sgst: intra ? r2(g - c) : 0, igst: intra ? 0 : g }; }
+const intraOf = (d) => String(d?.client?.state || co.state).slice(0, 2) === String(co.state || "27").slice(0, 2);
+function advFlows() { // advances in (extra on receipts) matched oldest-first to the tax invoices that used them
+  const all = Object.values(book), replaced = new Set(all.filter((b) => b.fromDoc).map((b) => b.fromDoc));
+  const ins = all.filter((r) => r.type === "receipt" && num(r.excess) > 0).map((r) => { const src = book[r.forDoc] || r; return { key: creditKey(src), date: r.paidOn || r.date, left: num(r.excess), amt: num(r.excess), r, intra: intraOf(src) }; }).sort((a, b) => a.date.localeCompare(b.date));
+  const uses = all.filter((d) => d.type === "tax" && d.status !== "draft" && num(d.advAdj) > 0 && !replaced.has(d.id)).map((d) => ({ key: creditKey(d), date: d.date, amt: calc(d).adv, d })).sort((a, b) => a.date.localeCompare(b.date));
+  const pairs = [];
+  uses.forEach((u) => { let need = u.amt; ins.filter((i) => i.key === u.key && i.left > 0.009).forEach((i) => { if (need <= 0.009) return; const t = Math.min(need, i.left); i.left = r2(i.left - t); need = r2(need - t); pairs.push({ inDate: i.date, useDate: u.date, amt: r2(t), intra: i.intra, rc: i.r, inv: u.d }); }); });
+  return { ins, pairs };
+}
+function advInPeriod(from, to) { // GSTR-1 Table 11A (received, not adjusted in the same month) and 11B (adjusted from an earlier month)
+  const F = advFlows(), ym = (d) => d.slice(0, 7), A = [], B = [];
+  F.ins.filter((i) => i.date >= from && i.date <= to).forEach((i) => {
+    const sameMonth = F.pairs.filter((p) => p.rc.id === i.r.id && ym(p.useDate) === ym(i.date)).reduce((a, p) => a + p.amt, 0), net = r2(i.amt - sameMonth);
+    if (net > 0.009) A.push({ ...advTax(net, i.intra), date: i.date, no: i.r.no, client: i.r.client.name || "", pos: i.r.client.state || co.state });
+  });
+  F.pairs.filter((p) => p.useDate >= from && p.useDate <= to && ym(p.inDate) !== ym(p.useDate)).forEach((p) => B.push({ ...advTax(p.amt, p.intra), date: p.useDate, no: p.inv.no, rc: p.rc.no, client: p.inv.client.name || "", pos: p.inv.client.state || co.state }));
+  return { A, B, aTax: r2(A.reduce((s2, x) => s2 + x.gst, 0)), bTax: r2(B.reduce((s2, x) => s2 + x.gst, 0)), aTx: r2(A.reduce((s2, x) => s2 + x.taxable, 0)), bTx: r2(B.reduce((s2, x) => s2 + x.taxable, 0)) };
 }
 
 // --- GST export for the CA: one Excel file per month (or the whole year) ---
@@ -4425,9 +4456,16 @@ function gstFile(label, from, to) {
   ];
   const buys = vBills().filter((v) => v.date >= from && v.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
   const itc = buys.reduce((a, v) => a + num(v.gst), 0);
+  const AV = advInPeriod(from, to);
+  if (AV.A.length || AV.B.length) {
+    sheets.splice(4, 0, { name: "Advances (11A-11B)", w: [14, 16, 26, 20, 16, 8, 14, 12, 12, 12, 16], rows: [["Table", "Date", "Client", "Receipt / invoice", "Place of supply", "Rate %", "Taxable value", "CGST", "SGST", "IGST", "Advance incl. GST"],
+      ...AV.A.map((x) => ["11A received", fmtD(x.date), x.client, x.no, x.pos, 18, x.taxable, x.cgst, x.sgst, x.igst, x.gross]),
+      ...AV.B.map((x) => ["11B adjusted", fmtD(x.date), x.client, `${x.no} (advance ${x.rc})`, x.pos, 18, x.taxable, x.cgst, x.sgst, x.igst, x.gross])] });
+    sheets[0].rows.splice(10, 0, ["Advances received, GST payable now (11A)", AV.aTax], ["Advances adjusted on invoices, GST reduced (11B)", AV.bTax], ["Output GST after advances (before input credit)", r2(S.c + S.s + S.i + AV.aTax - AV.bTax)]);
+  }
   sheets[0].rows.splice(10, 0, ["Vendor bills (purchases)", buys.length], ["GST on purchases (input credit, if eligible)", r2(itc)]);
   sheets.push({ name: "Purchases (ITC)", w: [20, 28, 18, 14, 16, 14, 20, 24, 12], rows: [["Vendor GSTIN", "Vendor", "Bill number", "Bill date", "Bill value", "GST in bill", "Category", "Project", "Paid"], ...buys.map((v) => [v.vendor.gstin || "", v.vendor.name, v.no || "", fmtD(v.date), num(v.amount), num(v.gst) || "", v.cat || "", projName(v.contractId), paidOf(v) >= num(v.amount) - 0.009 ? "Yes" : paidOf(v) ? "Part" : "No"])] });
-  return { blob: xlsx(sheets), count: S.n + buys.length };
+  return { blob: xlsx(sheets), count: S.n + buys.length + AV.A.length + AV.B.length };
 }
 $("#bGst").onclick = () => {
   const fy = fyOf(todayStr()), y0 = 2000 + +fy.slice(0, 2), months = [];
@@ -4729,6 +4767,7 @@ body.client{background:var(--bg)}
 .lockc b{font-size:13px}.lockc span{font-size:12px;color:var(--sub)}.lockc .btn{justify-self:start;margin-top:4px}
 @media print{.clk{display:none}}
 .advc{margin-top:10px;border:1.5px dashed #1f8f4e;background:color-mix(in srgb,#1f8f4e 8%,transparent);padding:8px 10px;font-size:12.5px}
+.tot .rv{margin-top:10px;border-top:1px dashed #5a504a;padding-top:8px}.tot .rv b{display:block;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#e8b4b6;margin-bottom:4px}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
