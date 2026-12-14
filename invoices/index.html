@@ -162,6 +162,23 @@ select.f{appearance:none;cursor:pointer}
 .foot .say{background:#f7f2ed;padding:10px 12px;font-size:12px;max-width:230px;margin-bottom:22px;position:relative;border-left:2px solid #c9252c}
 .sign{text-align:right;font-size:11.5px;color:#5d544e;min-width:200px}
 .sign .ln{border-top:1px solid #231f20;margin-top:52px;padding-top:6px;font-weight:600;color:#231f20}
+.sign{position:relative}
+.sign .ink{position:absolute;right:6px;bottom:30px;height:62px;max-width:210px;object-fit:contain;object-position:right bottom;z-index:1}
+.sign .seal{position:absolute;right:150px;bottom:14px;width:92px;height:92px;transform:rotate(-11deg);opacity:.82;mix-blend-mode:multiply}
+.sign .when{position:absolute;right:0;bottom:-15px;font-size:8.5px;color:#8a7f76;letter-spacing:.3px;white-space:nowrap}
+.sigcard .slip{position:relative;background:#fff;border:1px solid var(--line);height:92px;margin:4px 0 10px;display:grid;place-items:center;overflow:hidden;
+ background-image:linear-gradient(transparent 66px,#d9d0c7 66px 67px,transparent 67px)}
+.sigcard .slip img.s{max-height:64px;max-width:80%;position:relative;z-index:1;margin-top:-8px}
+.sigcard .slip img.k{position:absolute;left:10px;top:8px;width:64px;transform:rotate(-11deg);opacity:.8;mix-blend-mode:multiply}
+.sigcard .slip .none{font-size:12px;color:#8a7f76;letter-spacing:.3px}
+.pad{position:relative;background:#fff;border:1px solid var(--line);margin-top:8px;touch-action:none;
+ background-image:linear-gradient(transparent 148px,#cfc5bb 148px 149px,transparent 149px)}
+.pad canvas{display:block;width:100%;height:200px;cursor:crosshair}
+.pad .hint{position:absolute;left:16px;bottom:56px;color:var(--red);font-size:18px;pointer-events:none}
+.pad .hint span{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#a99d92;margin-left:8px;vertical-align:middle}
+.pad .nayo{position:absolute;right:8px;top:8px;height:84px;pointer-events:none;opacity:.95}
+.padbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+@media(max-width:640px){.sign .seal{right:120px;width:78px;height:78px}}
 .strip{margin:18px -46px -30px;padding:10px 46px;background:#231f20;color:#cfc4b9;font-size:10.5px;letter-spacing:1.6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .strip b{color:#c9252c;font-weight:700}
 @media(max-width:640px){.stamp{left:auto;right:0;margin:0;top:-10px}.strip{margin:18px -18px -22px;padding:10px 18px}.foot{flex-wrap:wrap}}
@@ -171,6 +188,8 @@ select.f{appearance:none;cursor:pointer}
 .pdf .f{border:0!important;background:none!important}
 .pdf .items td.n{white-space:nowrap}
 </style>
+<section id="portal" hidden></section>
+<div id="pview" hidden><div class="pv-bar"><button class="btn" type="button" id="pvClose">← Back</button><button class="btn red" type="button" id="pvPdf">Download PDF</button></div><article class="paper" id="pvPaper"></article></div>
 <main class="stage">
   <section>
     <div id="road"></div>
@@ -227,6 +246,12 @@ select.f{appearance:none;cursor:pointer}
         <div class="wl"><b>3</b><span>In WhatsApp tap 📎 (or +), choose <strong>Document</strong> and pick the PDF, then send. On iPhone you can also send it straight from the share sheet that opened.</span></div>
       </div>
       <div class="msg" id="msg" role="status"></div>
+    </div>
+    <div class="card sigcard">
+      <h3>Signature</h3>
+      <div class="slip" id="sigSlip"></div>
+      <label class="sw" id="sigOnBox"><input type="checkbox" id="sigOn"> Sign this document</label>
+      <button class="btn" id="bSig" type="button" style="width:100%;justify-content:center">Set up your signature</button>
     </div>
     <div class="card">
       <h3>This financial year</h3>
@@ -3181,7 +3206,7 @@ function sheet(d, edit) {
   <div class="foot">
     ${d.status === "paid" ? `<div class="stamp">PAID<small>${esc(fmtD(d.paidOn))}${d.paidRef ? " · " + esc(d.paidRef) : ""}</small></div>` : ""}
     <div class="nayo"><img src="${IMG[T.pose]}" alt="NAYO" crossorigin="anonymous"><div class="say">${esc(T.say)}</div></div>
-    <div class="sign">${gstCols ? "Reverse charge: No<br>" : ""}<div class="ln">For Nayash Group<br><span style="font-weight:400;color:#5d544e">Authorised signatory</span></div></div>
+    <div class="sign">${gstCols ? "Reverse charge: No<br>" : ""}${signMarks(d)}<div class="ln">For Nayash Group<br><span style="font-weight:400;color:#5d544e">${d.unsigned || !co.sign?.img ? "Authorised signatory" : esc([co.sign.name, co.sign.role].filter(Boolean).join(", ") || "Authorised signatory")}</span></div></div>
   </div>
   <div class="strip"><span><b>WHERE SMILES BEGIN</b> · Architecture · Interiors · Development</span><span>${esc(co.phone)}</span></div>`;
 }
@@ -3206,6 +3231,7 @@ function qrSvg(text) {
 // --- render and live update ---
 const paper = $("#paper");
 function render() {
+  if (window.NIS_CLIENT) return portal();
   if (!book[doc.id] && (doc.autoNo || !doc.no)) { doc.no = nextNo(doc.type); doc.autoNo = true; }
   road();
   if (render.id !== doc.id) $("#waStep").hidden = true; // keep the WhatsApp steps up while it's the same invoice
@@ -3297,6 +3323,7 @@ function interestDue(k) {
   });
 }
 function road() {
+  if (window.NIS_CLIENT) return;
   const el = $("#road"), k = contracts[roadK] || contracts.c1402, m = kMoney(k);
   const st = stops(k), done = ofContract(k).filter((b) => b.type === "tax");
   const billed = done.reduce((a, b) => a + calc(b).total, 0), paid = done.filter((b) => b.status === "paid").reduce((a, b) => a + calc(b).total, 0);
@@ -3304,7 +3331,7 @@ function road() {
   el.innerHTML = `<section class="road" aria-label="Contract payment schedule">
     <div class="hd"><img src="${IMG["blueprint"]}" alt="NAYO">
       <div class="tt"><div class="k">Contract · Schedule D</div><h2>${esc(k.title)}</h2><div class="sm">${esc(k.client.name)} · ${k.area.toLocaleString("en-IN")} sq ft · ₹${k.rate.toLocaleString("en-IN")}/sq ft turnkey incl. GST + ₹${k.drate}/sq ft design + GST</div></div>
-      <div class="pick">${Object.values(contracts).map((c) => `<button type="button" data-k="${esc(c.id)}" aria-pressed="${c.id === k.id}">${esc(c.title)}</button>`).join("")}<button type="button" data-k="+new">+ New contract</button><button type="button" class="ed" data-k="+comb" aria-pressed="${combine}" style="${combine ? "border-color:#c9252c;color:#fff;background:#3a1d1e" : ""}">${combine ? "Cancel combine" : "Combine bills"}</button><button type="button" class="ed" data-k="+vo">+ Variation order</button><button type="button" class="ed" data-k="+edit">Edit</button></div>
+      <div class="pick">${Object.values(contracts).map((c) => `<button type="button" data-k="${esc(c.id)}" aria-pressed="${c.id === k.id}">${esc(c.title)}</button>`).join("")}<button type="button" data-k="+new">+ New contract</button><button type="button" class="ed" data-k="+comb" aria-pressed="${combine}" style="${combine ? "border-color:#c9252c;color:#fff;background:#3a1d1e" : ""}">${combine ? "Cancel combine" : "Combine bills"}</button><button type="button" class="ed" data-k="+vo">+ Variation order</button>${window.NIS_LINKS ? `<button type="button" class="ed cl" data-k="+client">Client link</button>` : ""}<button type="button" class="ed" data-k="+edit">Edit</button></div>
     </div>
     ${combine ? `<div class="comb"><p>${picked.length ? `${picked.length} selected · ${inr(st.filter((x) => picked.includes(String(x.key))).reduce((a, x) => a + x.amt, 0), 2)}` : "Tap the stages to put on one invoice"}</p><button type="button" data-k="+go" ${picked.length < 2 ? "disabled" : ""}>Bill together</button></div>` : ""}
     <div class="stops">${st.map((x) => { const s2 = stageState(k, x.key), on = combine ? picked.includes(String(x.key)) : doc.contractId === k.id && (String(doc.stage) === String(x.key) || (doc.stages || []).map(String).includes(String(x.key)));
@@ -3321,6 +3348,7 @@ $("#road").addEventListener("click", (e) => {
     if (v === "+new") return contractForm(null);
     if (v === "+edit") return contractForm(k);
     if (v === "+vo") return voForm(k);
+    if (v === "+client") return clientLink(k);
     if (v === "+comb") { combine = !combine; picked = []; road(); return; }
     if (v === "+go") {
       if (dirty && !confirmLeave()) return;
@@ -3387,6 +3415,7 @@ async function saveContract(c) {
 let waText = () => "";
 // --- side panel ---
 function side() {
+  if (window.NIS_CLIENT) return portal();
   const c = calc(doc);
   $("#sTotal").textContent = money(c.total);
   $("#sWords").textContent = `${TYPES[doc.type].name}${doc.no ? " · " + doc.no : ""} · ${c.intra ? "CGST + SGST" : "IGST"}`;
@@ -3405,6 +3434,10 @@ function side() {
   const billed = inv.reduce((a, b) => a + calc(b).total, 0), paid = inv.filter((b) => b.status === "paid").reduce((a, b) => a + calc(b).total, 0);
   $("#fyBilled").textContent = lakh(billed); $("#fyPaid").textContent = lakh(paid); $("#fyDue").textContent = lakh(billed - paid);
   if (OFFLINE) { const t = LS.get("ng.backupAt", null), old = !t || Date.now() - new Date(t) > 7 * 864e5; $("#bkSide").hidden = !!window.NIS_SYNC || !(old && Object.keys(book).length); }
+  const sg = co.sign || {};
+  $("#sigSlip").innerHTML = sg.img ? `${sg.seal !== false ? `<img class="k" src="${sealImg()}" alt="">` : ""}<img class="s" src="${sg.img}" alt="Your signature">` : `<span class="none">No signature yet</span>`;
+  $("#sigOnBox").hidden = !sg.img; $("#sigOn").checked = !doc.unsigned;
+  $("#bSig").textContent = sg.img ? "Change signature" : "Set up your signature";
   $("#nSaved").textContent = Object.keys(book).length ? `(${Object.keys(book).length})` : "";
 }
 $("#types").innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}">${esc(t.name)}</button>`).join("");
@@ -3458,6 +3491,7 @@ async function saveDoc() {
     const key = doc.type + fyOf(doc.date), pre = `${TYPES[doc.type].pre}${fyOf(doc.date)}/`, seq = String(doc.no).startsWith(pre) ? parseInt(doc.no.slice(pre.length), 10) : NaN;
     if (seq >= 1) { co.next[key] = Math.max(num(co.next[key]) || 1, seq + 1); await saveCo(); }
   }
+  if (!doc.unsigned && co.sign?.img && !doc.signedAt) doc.signedAt = new Date().toISOString();
   doc.savedAt = new Date().toISOString();
   book[doc.id] = JSON.parse(JSON.stringify(doc)); LS.set("ng.book", book);
   const ck = String(doc.client.name || "").trim().toLowerCase();
@@ -3523,6 +3557,157 @@ $("#bCo").onclick = () => {
   $("#coGo").onclick = async () => { ["addr", "gstin", "pan", "phone", "email", "accName", "acc", "bank", "ifsc", "upi", "terms", "state"].forEach((k) => (co[k] = $("#co_" + k).value.trim())); await saveCo(); closeDrawer(); render(); say("Company details saved."); };
 };
 
+// --- signature: drawn or uploaded once, saved with the company details, signed per document ---
+let sealCache = "";
+function sealImg() {
+  if (sealCache) return sealCache;
+  if (sealImg.busy) return sealImg.busy; 
+  const ink = "#b3262c", t = "NAYASH GROUP \u2022 PUNE \u2022 WHERE SMILES BEGIN \u2022 ";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><path id="r" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+  <g fill="none" stroke="${ink}"><circle cx="100" cy="100" r="95" stroke-width="5"/><circle cx="100" cy="100" r="88" stroke-width="1.6"/><circle cx="100" cy="100" r="56" stroke-width="1.6"/></g>
+  <text font-family="Montserrat,Arial,sans-serif" font-size="15.5" font-weight="700" letter-spacing="2.2" fill="${ink}"><textPath href="#r" textLength="452">${t}</textPath></text>
+  <g fill="${ink}" font-family="Montserrat,Arial,sans-serif" text-anchor="middle"><text x="100" y="92" font-size="13" font-weight="800" letter-spacing="1">AUTHORISED</text><text x="100" y="110" font-size="13" font-weight="800" letter-spacing="1">SIGNATORY</text>
+  <path d="M86 122 l14 -9 l14 9 v12 h-28z" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/><rect x="96" y="125" width="8" height="9"/></g></svg>`;
+  const url = sealImg.busy = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svg)));
+  const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = 400; c.getContext("2d").drawImage(im, 0, 0, 400, 400); sealCache = c.toDataURL("image/png"); if (co.sign?.img) render(); }; im.src = url;
+  return url;
+}
+function signMarks(d) {
+  const sg = co.sign; if (!sg?.img || d.unsigned) return "";
+  const at = d.signedAt ? new Date(d.signedAt) : null;
+  return `${sg.seal !== false ? `<img class="seal" src="${sealImg()}" alt="Company seal">` : ""}<img class="ink" src="${sg.img}" alt="Signature">${at ? `<span class="when">Signed ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>` : ""}`;
+}
+function trimInk(src) { // crop to the ink, keep it transparent, cap the size so it syncs fast
+  const w = src.width, h = src.height, px = src.getContext("2d").getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return "";
+  const pad = 6, bw = x1 - x0 + 1 + pad * 2, bh = y1 - y0 + 1 + pad * 2, k = Math.min(1, 520 / bw, 170 / bh);
+  const out = document.createElement("canvas"); out.width = Math.round(bw * k); out.height = Math.round(bh * k);
+  out.getContext("2d").drawImage(src, x0 - pad, y0 - pad, bw, bh, 0, 0, out.width, out.height);
+  return out.toDataURL("image/png");
+}
+$("#sigOn").onchange = (e) => { doc.unsigned = !e.target.checked; if (!doc.unsigned && !doc.signedAt) doc.signedAt = new Date().toISOString(); dirty = true; render(); };
+$("#bSig").onclick = () => {
+  const sg = co.sign || {};
+  openDrawer("Your signature", `<div class="sub">Sign once. It goes on every invoice above "For Nayash Group", with your name and the company seal. You can switch it off for any document.</div>
+    <div class="pad" id="pad"><img class="nayo" src="${typeof IMG !== "undefined" ? IMG.present : "img/nayo-" + "present.png"}" alt=""><canvas id="padC"></canvas><div class="hint">✕<span>Sign here</span></div></div>
+    <div class="padbar"><button class="btn" type="button" id="padClr">Clear</button><label class="btn" style="cursor:pointer">Upload a photo of it<input type="file" id="padUp" accept="image/*" hidden></label></div>
+    <div class="grid2" style="margin-top:12px"><div class="fl"><label for="sgN">Signatory name</label><input class="inp" id="sgN" value="${esc(sg.name || "Satish Kataria")}"></div>
+    <div class="fl"><label for="sgR">Designation</label><input class="inp" id="sgR" value="${esc(sg.role || "Director")}"></div></div>
+    <label class="sw"><input type="checkbox" id="sgSeal" ${sg.seal !== false ? "checked" : ""}> Add the company seal</label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" id="sgGo" type="button">Save signature</button>${sg.img ? `<button class="btn" id="sgDel" type="button">Remove signature</button>` : ""}</div>`);
+  const cv = $("#padC"), r = cv.getBoundingClientRect(), dpr = Math.max(2, devicePixelRatio || 1);
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  const g = cv.getContext("2d"); g.scale(dpr, dpr); g.lineCap = g.lineJoin = "round"; g.strokeStyle = "#1d2f6f";
+  let inked = false, last = null, lw = 2.6;
+  if (sg.img) { const im = new Image(); im.onload = () => { const k = Math.min((r.width - 40) / im.width, 130 / im.height, 1.4); g.drawImage(im, (r.width - im.width * k) / 2, 148 - im.height * k + 8, im.width * k, im.height * k); inked = true; $("#pad .hint").hidden = true; }; im.src = sg.img; }
+  const at = (e) => { const b = cv.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top, t: e.timeStamp }; };
+  cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); last = at(e); inked = true; $("#pad .hint").hidden = true; g.beginPath(); g.arc(last.x, last.y, 1.2, 0, 7); g.fillStyle = g.strokeStyle; g.fill(); };
+  cv.onpointermove = (e) => { if (!last) return; const p = at(e), v = Math.hypot(p.x - last.x, p.y - last.y) / Math.max(1, p.t - last.t); lw = lw * 0.7 + Math.max(1.3, Math.min(3.4, 3.6 - v * 1.4)) * 0.3; g.lineWidth = lw; g.beginPath(); g.moveTo(last.x, last.y); g.quadraticCurveTo(last.x, last.y, (last.x + p.x) / 2, (last.y + p.y) / 2); g.lineTo(p.x, p.y); g.stroke(); last = p; };
+  cv.onpointerup = cv.onpointercancel = () => (last = null);
+  $("#padClr").onclick = () => { g.clearRect(0, 0, cv.width, cv.height); inked = false; $("#pad .hint").hidden = false; };
+  $("#padUp").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const im = new Image(); im.src = URL.createObjectURL(f); await im.decode();
+    const t = document.createElement("canvas"), k = Math.min(1, 1400 / im.width); t.width = im.width * k; t.height = im.height * k; const tg = t.getContext("2d"); tg.drawImage(im, 0, 0, t.width, t.height);
+    const d = tg.getImageData(0, 0, t.width, t.height), a = d.data; // paper turns clear, ink turns signature-blue
+    for (let i = 0; i < a.length; i += 4) { const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11); const al = Math.max(0, Math.min(255, (200 - l) * 2.4)); a[i] = 29; a[i + 1] = 47; a[i + 2] = 111; a[i + 3] = al; }
+    tg.putImageData(d, 0, 0); const url = trimInk(t); if (!url) { say("Couldn't find a signature in that photo. Try a darker pen on white paper."); return; }
+    const s2 = new Image(); s2.onload = () => { g.clearRect(0, 0, cv.width, cv.height); const kk = Math.min((r.width - 40) / s2.width, 130 / s2.height); g.drawImage(s2, (r.width - s2.width * kk) / 2, 148 - s2.height * kk + 8, s2.width * kk, s2.height * kk); inked = true; $("#pad .hint").hidden = true; }; s2.src = url; };
+  $("#sgGo").onclick = async () => {
+    if (!inked) { say("Sign on the slip first, or upload a photo of your signature."); return; }
+    const img = trimInk(cv); if (!img) { say("Sign on the slip first."); return; }
+    co.sign = { img, name: $("#sgN").value.trim(), role: $("#sgR").value.trim(), seal: $("#sgSeal").checked };
+    if (!doc.unsigned && !doc.signedAt) doc.signedAt = new Date().toISOString();
+    await saveCo(); closeDrawer(); render(); say("Signature saved. It's on this document now.");
+  };
+  if ($("#sgDel")) $("#sgDel").onclick = async () => { delete co.sign; await saveCo(); closeDrawer(); render(); say("Signature removed."); };
+};
+
+
+// --- client view: what a client sees on their private link (read-only) ---
+const pic = (n) => (typeof IMG !== "undefined" && IMG[n]) || "img/nayo-" + n + ".png";
+let pvDoc = null;
+function portal() {
+  cancelAnimationFrame(portal.f); portal.f = requestAnimationFrame(drawPortal);
+}
+function drawPortal() {
+  const P = $("#portal"), C = window.NIS_CLIENT; document.body.classList.add("client"); P.hidden = false;
+  const k = C.cid && contracts[C.cid];
+  if (!k || !k.client?.name) {
+    P.innerHTML = `<div class="pp-empty"><img src="${pic("think")}" alt=""><h1>${C.ok === false ? "This link has been switched off." : navigator.onLine === false ? "You're offline." : "Opening your passbook…"}</h1><p>${C.ok === false ? "Please ask Nayash Group for a new link." : navigator.onLine === false ? "Connect to the internet once to load your invoices." : ""}</p></div>`;
+    return;
+  }
+  const m = kMoney(k), voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum;
+  const mine = Object.values(book).filter((b) => b.contractId === k.id && (b.status === "sent" || b.status === "paid")).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.no || "").localeCompare(a.no || ""));
+  const tax = mine.filter((b) => b.type === "tax");
+  const paid = tax.filter((b) => b.status === "paid").reduce((a, b) => a + calc(b).total, 0), billed = tax.reduce((a, b) => a + calc(b).total, 0);
+  const keysOf = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String);
+  const taxKeys = new Set(tax.flatMap(keysOf));
+  const owing = mine.filter((b) => b.status === "sent" && (b.type === "tax" || ((b.type === "demand" || b.type === "proforma") && !keysOf(b).some((x) => taxKeys.has(x)))));
+  const due = owing.reduce((a, b) => a + calc(b).total, 0), late = owing.some((b) => b.due && todayStr() > b.due);
+  const pct = (x) => Math.max(0, Math.min(100, price ? x / price * 100 : 0)).toFixed(1);
+  const st = stops(k), first = String(k.client.name).replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0];
+  const tag = (b) => b.status === "paid" ? `<span class="pp-tag paid">Paid${b.paidOn ? " · " + fmtD(b.paidOn) : ""}</span>` : b.due && todayStr() > b.due ? `<span class="pp-tag late">Overdue since ${fmtD(b.due)}</span>` : `<span class="pp-tag due">Due ${b.due ? fmtD(b.due) : "now"}</span>`;
+  const ph = String(co.phone || "").replace(/\D/g, ""), wa = ph.length === 10 ? "91" + ph : ph;
+  P.innerHTML = `
+  <header class="pp-hero">
+    <div class="pp-in">
+      <div class="pp-top"><span class="pp-plate"><img src="${typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png"}" alt="Nayash Group"></span><span class="pp-kick">Billing passbook</span></div>
+      <div class="pp-main">
+        <div><div class="pp-hi">Hello ${esc(first)},</div><h1>${esc(k.title)}</h1><p class="pp-sm">${esc(k.agreement || "Turnkey interiors agreement")}${k.signed ? " · signed " + fmtD(k.signed) : ""}</p></div>
+        <img class="pp-nayo" src="${pic(due ? "present" : "thumbs-up")}" alt="NAYO">
+      </div>
+      <div class="pp-rail" role="img" aria-label="${Math.round(pct(paid))}% of the contract paid"><i class="b" style="width:${pct(billed)}%"></i><i class="p" style="width:${pct(paid)}%"></i></div>
+      <div class="pp-nums"><div><b>${lakh(price)}</b><span>Contract incl. GST</span></div><div><b>${lakh(paid)}</b><span>Paid</span></div><div class="${due ? (late ? "late" : "due") : ""}"><b>${due ? inr(due, Math.round(due * 100) % 100 ? 2 : 0) : "Nothing"}</b><span>${due ? (late ? "Overdue now" : "Due now") : "Due right now"}</span></div><div><b>${lakh(price - paid)}</b><span>Balance to complete</span></div></div>
+    </div>
+  </header>
+  <div class="pp-body">
+    <section class="pp-sec"><h2>Your home's journey</h2><p class="pp-note">Each stage is billed when the work reaches it, as agreed in Schedule D.</p>
+      <div class="pp-road">${st.map((x, i) => { const s2 = stageState(k, x.key), cls = s2.cls === "due" ? "next" : s2.cls; return `<div class="pp-stop s-${cls}" style="--i:${i}"><span class="n">${esc(x.n)}</span><span class="nm">${esc(x.name)}</span><span class="amt">${inr(x.amt, Math.round(x.amt * 100) % 100 ? 2 : 0)}</span><span class="st">${s2.cls === "paid" ? "Paid" : s2.cls === "late" ? "Overdue" : s2.doc ? "Billed" : "Upcoming"}</span></div>`; }).join("")}</div>
+    </section>
+    <section class="pp-sec"><h2>Invoices and receipts</h2>
+      ${mine.length ? `<div class="pp-docs">${mine.map((b) => `<button type="button" class="pp-doc ${b.status}" data-open="${esc(b.id)}"><span class="ty">${esc(TYPES[b.type].name)}</span><span class="no">${esc(b.no)}</span><span class="dt">${fmtD(b.date)}</span><span class="am">${money(calc(b).total)}</span>${tag(b)}<span class="go">View ›</span></button>`).join("")}</div>` : `<p class="pp-note">Nothing has been billed yet. Invoices appear here as soon as they're sent.</p>`}
+    </section>
+    ${due ? `<section class="pp-sec pp-pay"><h2>How to pay</h2><div class="pp-bank"><div><div class="lab">Bank transfer or cheque to</div><b>${esc(co.accName)}</b><br>${esc(co.bank)}<br>A/c ${esc(co.acc)} · IFSC ${esc(co.ifsc)}${co.upi ? `<br>UPI ${esc(co.upi)}` : ""}</div>${co.upi ? `<div class="qr">${qrSvg(`upi://pay?pa=${co.upi}&pn=${encodeURIComponent(co.accName || "Nayash Group")}&am=${due.toFixed(2)}&cu=INR`)}</div>` : ""}</div>
+      <p class="pp-note">Please pay only by bank transfer or cheque in Nayash Group's name. Cash given to any staff member or vendor is not a payment (clause 4.3).</p></section>` : ""}
+    <footer class="pp-foot"><img src="${pic("point")}" alt=""><div><b>Questions about a bill?</b><span>We're one message away.</span></div>${wa ? `<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(`Hello Nayash Group, I have a question about my billing for ${k.title}.`)}" target="_blank" rel="noopener">WhatsApp us</a>` : ""}</footer>
+  </div>`;
+}
+$("#portal").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-open]"); if (!b) return;
+  pvDoc = book[b.dataset.open]; if (!pvDoc) return;
+  $("#pvPaper").innerHTML = sheet(pvDoc, false); $("#pview").hidden = false; $("#pview").scrollTop = 0; document.body.style.overflow = "hidden";
+});
+$("#pvClose").onclick = () => { $("#pview").hidden = true; document.body.style.overflow = ""; };
+$("#pvPdf").onclick = async () => {
+  if (!pvDoc) return; const b = $("#pvPdf"); b.disabled = true; b.textContent = "Making PDF…";
+  try { doc = JSON.parse(JSON.stringify(pvDoc)); dirty = false; const p = await makePdf(); await giveFile(p.name, p.blob); }
+  catch (e) { console.warn(e); alertMsg("Couldn't make the PDF. Please try again."); }
+  finally { b.disabled = false; b.textContent = "Download PDF"; }
+};
+const alertMsg = (m) => { const t = document.createElement("div"); t.className = "pp-toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); };
+if (window.NIS_CLIENT) window.NIS_CLIENT.onload = () => portal();
+
+// --- team side: make, share or switch off a client's link ---
+async function clientLink(k) {
+  openDrawer("Client link", `<div class="cl-pass"><img src="${pic("point")}" alt=""><div><div class="k">Billing passbook</div><b>${esc(k.title)}</b><span>${esc(k.client.name || "Client")}</span></div></div>
+    <div class="sub">${esc(k.client.name || "Your client")} can open this link on any phone, with no login, to see the stages, what's paid and what's due, and download their invoices. They only see documents marked <b>Sent</b> or <b>Paid</b>; drafts stay hidden. They can't change anything.</div>
+    <div id="clBody" class="msg">Checking…</div>`);
+  const body = $("#clBody");
+  const show = (l) => {
+    if (!l) { body.innerHTML = `<button class="btn red" type="button" id="clMake">Create the link</button>`; $("#clMake").onclick = async () => { body.textContent = "Creating…"; try { show(await NIS_LINKS.make(k.id)); } catch { body.textContent = "Couldn't create the link. Check your connection."; } }; return; }
+    const url = NIS_LINKS.url(l.token), ph = String(k.client.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
+    const first = String(k.client.name || "").replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0];
+    const msg = `Dear ${first || "Sir/Madam"},\n\nHere is your billing passbook for ${k.title}. It shows every stage, what's paid and what's due, and you can download all your invoices from it any time:\n${url}\n\nRegards,\nNayash Group`;
+    body.innerHTML = `<div class="cl-url"><input class="inp" readonly value="${esc(url)}" aria-label="Client link"><button class="btn" type="button" id="clCopy">Copy</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn wa" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Send on WhatsApp</a><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Preview</a><button class="btn" type="button" id="clOff">Switch off</button></div>
+      <div class="sub" style="margin-top:10px">${l.last_opened_at ? "Last opened " + new Date(l.last_opened_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + "." : "Not opened yet."}</div>`;
+    $("#clCopy").onclick = async () => { try { await navigator.clipboard.writeText(url); say("Link copied."); } catch { body.querySelector("input").select(); } };
+    $("#clOff").onclick = async () => { try { await NIS_LINKS.off(l.token); say("Link switched off. The old link no longer opens anything."); show(null); } catch { say("Couldn't switch it off. Check your connection."); } };
+  };
+  try { show(await NIS_LINKS.get(k.id)); } catch { body.textContent = "You're offline. Connect to make or share a client link."; }
+}
+
 // --- PDF: the same sheet, laid out at A4 width, without the editing marks ---
 let downloads;
 async function giveFile(name, blob) {
@@ -3581,5 +3766,71 @@ if (location.protocol.startsWith("http") && "serviceWorker" in navigator) naviga
 window.addEventListener("beforeunload", () => { if (dirty) LS.set("ng.draft", doc); });
 }
 </script>
+<style>
+body.client .top,body.client main.stage,body.client #nisSync,body.client #nisGate{display:none!important}
+body.client{background:var(--bg)}
+.pp-hero{background:var(--char);color:#fff;position:relative;overflow:hidden;padding:0 0 34px;clip-path:polygon(0 0,100% 0,100% calc(100% - 26px),50% 100%,0 calc(100% - 26px))}
+.pp-hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 22px,rgba(255,255,255,.03) 22px 23px)}
+.pp-hero::after{content:"";position:absolute;right:-80px;top:-120px;width:340px;height:340px;background:radial-gradient(circle,rgba(201,37,44,.45),transparent 65%)}
+.pp-in{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:18px 20px 0}
+.pp-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pp-plate{background:#fff;padding:5px 8px;display:flex}.pp-plate img{height:26px}
+.pp-kick{font-size:10.5px;letter-spacing:2.6px;text-transform:uppercase;font-weight:700;color:#e8b4b6;border:1px solid rgba(255,255,255,.2);padding:6px 10px}
+.pp-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:18px}
+.pp-hi{font-size:14px;color:#c9bfb6}
+.pp-hero h1{margin:2px 0 4px;font-weight:200;font-size:clamp(28px,6vw,46px);letter-spacing:-1px;line-height:1.05}
+.pp-sm{margin:0;font-size:12.5px;color:#a99d92}
+.pp-nayo{height:132px;margin-bottom:-6px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.4));animation:ppb 3.2s ease-in-out infinite}
+@keyframes ppb{50%{transform:translateY(-5px)}}
+.pp-rail{position:relative;height:8px;background:rgba(255,255,255,.1);margin:18px 0 14px}
+.pp-rail i{position:absolute;left:0;top:0;bottom:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.pp-rail .b{background:repeating-linear-gradient(135deg,rgba(201,37,44,.55) 0 6px,rgba(201,37,44,.25) 6px 12px)}
+.pp-rail .p{background:var(--red);box-shadow:0 0 14px rgba(201,37,44,.6)}
+.pp-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:rgba(255,255,255,.12)}
+.pp-nums>div{background:var(--char);padding:10px 12px 12px}
+.pp-nums b{display:block;font-weight:300;font-size:clamp(17px,3.4vw,24px);letter-spacing:-.4px}
+.pp-nums span{font-size:9.5px;letter-spacing:1.6px;text-transform:uppercase;color:#a99d92}
+.pp-nums .due b{color:#ffcf6e}.pp-nums .late b{color:#ff8a8f}
+@media(max-width:600px){.pp-nums{grid-template-columns:1fr 1fr}.pp-nayo{height:104px}}
+.pp-body{max-width:980px;margin:0 auto;padding:20px 20px 40px;display:grid;gap:22px}
+.pp-sec h2{margin:0 0 4px;font-weight:300;font-size:22px;letter-spacing:-.4px}
+.pp-note{margin:0 0 12px;font-size:13px;color:var(--sub)}
+.pp-road{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:0;overflow-x:auto;scroll-snap-type:x mandatory;border:1px solid var(--line);background:var(--chip)}
+.pp-stop{scroll-snap-align:start;position:relative;padding:14px 14px 16px;border-right:1px dashed var(--line);display:grid;gap:4px;align-content:start;animation:ppi .5s both;animation-delay:calc(var(--i)*60ms)}
+@keyframes ppi{from{opacity:0;transform:translateY(8px)}}
+.pp-stop .n{font-size:30px;font-weight:200;line-height:1;color:var(--sub)}
+.pp-stop .nm{font-size:12.5px;line-height:1.35;min-height:3.4em}
+.pp-stop .amt{font-weight:700;font-size:14px}
+.pp-stop .st{justify-self:start;font-size:9.5px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;border:1.5px solid currentColor;padding:3px 7px;transform:rotate(-4deg);margin-top:4px;color:var(--sub)}
+.pp-stop.s-paid{background:color-mix(in srgb,var(--red) 7%,var(--chip))}.pp-stop.s-paid .n{color:var(--red)}.pp-stop.s-paid .st{color:var(--red)}
+.pp-stop.s-inv .st{color:#b07a12}.pp-stop.s-late .st{color:#fff;background:var(--red);border-color:var(--red)}
+.pp-stop.s-next{opacity:.72}
+.pp-docs{display:grid;gap:10px}
+.pp-doc{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ty am" "no am" "dt tg" "go go";gap:2px 12px;text-align:left;background:var(--chip);border:1px solid var(--line);padding:14px 16px 14px 22px;color:var(--ink)}
+.pp-doc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:radial-gradient(circle at 0 50%,var(--bg) 5px,transparent 5.5px) 0 0/6px 16px repeat-y}
+.pp-doc .ty{grid-area:ty;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--sub);font-weight:700}
+.pp-doc .no{grid-area:no;font-weight:600;font-size:15px}
+.pp-doc .dt{grid-area:dt;font-size:12px;color:var(--sub)}
+.pp-doc .am{grid-area:am;align-self:center;text-align:right;font-weight:300;font-size:22px;letter-spacing:-.5px}
+.pp-doc .pp-tag{grid-area:tg;justify-self:end}
+.pp-doc .go{grid-area:go;font-size:12px;font-weight:700;color:var(--red);margin-top:6px}
+.pp-tag{font-size:9.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;padding:4px 8px;border:1.5px solid currentColor;transform:rotate(-3deg);white-space:nowrap}
+.pp-tag.paid{color:var(--red)}.pp-tag.due{color:#b07a12}.pp-tag.late{color:#fff;background:var(--red);border-color:var(--red)}
+.pp-bank{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--chip);border:1px solid var(--line);padding:14px 16px;font-size:14px}
+.pp-bank .lab{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--sub);font-weight:700;margin-bottom:4px}
+.pp-bank .qr{width:110px;background:#fff;padding:6px}.pp-bank .qr svg{display:block;width:100%;height:auto}
+.pp-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+.pp-foot img{height:80px}.pp-foot b{display:block}.pp-foot span{font-size:13px;color:var(--sub)}.pp-foot .btn{margin-left:auto}
+.pp-empty{min-height:80vh;display:grid;place-items:center;align-content:center;text-align:center;padding:30px;gap:6px}
+.pp-empty img{height:150px}.pp-empty h1{font-weight:300;margin:0;font-size:24px}.pp-empty p{margin:0;color:var(--sub)}
+#pview{position:fixed;inset:0;z-index:60;background:var(--bg2);overflow:auto;padding:0 12px 40px}
+.pv-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:8px;padding:10px 0;background:var(--bg2);max-width:900px;margin:0 auto}
+#pvPaper{max-width:900px;margin:0 auto}
+.pp-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--char);color:#fff;padding:10px 16px;z-index:80;font-size:13px}
+.road .pick .cl{border-color:#c9252c!important}
+.cl-pass{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
+.cl-pass img{height:64px}.cl-pass .k{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.cl-pass b{display:block;font-weight:400;font-size:17px}.cl-pass span{font-size:12px;color:#a99d92}
+.cl-url{display:flex;gap:8px}.cl-url .inp{flex:1;font-size:12.5px}
+</style>
 </body>
 </html>

@@ -102,6 +102,35 @@
   addEventListener("offline", () => status("offline"));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 
+  /* ---------- client view: a private link, read-only, no sign-in ---------- */
+  const TOKEN = new URLSearchParams(location.search).get("c");
+  if (TOKEN) {
+    const CK = "nis-client-" + TOKEN.slice(0, 12);
+    cache = rd(CK, {}); loaded = false;
+    const RO = { ...DB };
+    const ro = () => Promise.reject({ code: "readonly" });
+    const wrapDoc = (r) => ({ ...r, set: ro, update: ro, delete: ro });
+    RO.doc = (p) => wrapDoc(docRef(p));
+    RO.collection = (c) => { const r = collRef(c); return { ...r, doc: (id) => wrapDoc(r.doc(id)), add: ro }; };
+    async function load() {
+      if (!sb || navigator.onLine === false) { status("offline"); return; }
+      try {
+        const { data, error } = await sb.rpc("nis_client_book", { t: TOKEN }); if (error) throw error;
+        const n = {}; (data || []).forEach((r) => (n[r.path] = r.data));
+        cache = n; loaded = true; wr(CK, n); emitAll(); status("live");
+        window.NIS_CLIENT.ok = !!Object.keys(n).length; window.NIS_CLIENT.cid = (Object.keys(n).find((k) => k.includes("/lists/contracts/")) || "").split("/").pop(); window.NIS_CLIENT.onload?.();
+        sb.rpc("nis_client_seen", { t: TOKEN }).then(() => {}, () => {});
+      } catch (e) { console.warn(e); status("offline"); }
+    }
+    window.NIS_CLIENT = { token: TOKEN, ok: null };
+    window.NIS_SYNC = true;
+    window.claude = { use: async (n) => (n === "db" ? RO : n === "user" ? { id: async () => "nayash" } : null) };
+    addEventListener("online", load);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+    (document.readyState === "loading" ? new Promise((r) => document.addEventListener("DOMContentLoaded", r, { once: true })) : Promise.resolve()).then(load);
+    return;
+  }
+
   /* ---------- sign-in ---------- */
   const USER = { id: async () => (WHO ? "nayash" : null), me: async () => WHO, can: async () => !!WHO, canEdit: async () => !!WHO };
   let ok; const ready = new Promise((r) => (ok = r));
@@ -157,5 +186,11 @@
   window.NIS_WHO = () => WHO;
   window.NIS_SIGN_OUT = async () => { try { await sb.auth.signOut(); } catch {} [K.cache, K.pend, K.who, "ng.book", "ng.clients", "ng.contracts", "ng.co", "ng.draft"].forEach((k) => { try { localStorage.removeItem(k); } catch {} }); location.reload(); };
   window.NIS_PENDING = () => Object.keys(pending).length;
+  window.NIS_LINKS = {
+    get: async (cid) => { const { data, error } = await sb.from("nis_client_links").select("token,active,created_at,last_opened_at").eq("contract_id", cid).eq("active", true).order("created_at", { ascending: false }).limit(1); if (error) throw error; return data[0] || null; },
+    make: async (cid) => { const a = new Uint8Array(18); crypto.getRandomValues(a); const token = btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_"); const { error } = await sb.from("nis_client_links").insert({ token, contract_id: cid }); if (error) throw error; return { token, active: true }; },
+    off: async (token) => { const { error } = await sb.from("nis_client_links").update({ active: false }).eq("token", token); if (error) throw error; },
+    url: (token) => location.origin + location.pathname + "?c=" + token,
+  };
   window.claude = { use: async (n) => { if (n === "db") { await ready; return DB; } if (n === "user") { await ready; return USER; } return null; } };
 })();
