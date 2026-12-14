@@ -192,6 +192,7 @@ select.f{appearance:none;cursor:pointer}
 <div id="pview" hidden><div class="pv-bar"><button class="btn" type="button" id="pvClose">← Back</button><button class="btn red" type="button" id="pvPdf">Download PDF</button></div><article class="paper" id="pvPaper"></article></div>
 <main class="stage">
   <section>
+    <div id="dues"></div>
     <div id="road"></div>
     <p class="hint"><i></i>Type straight onto the invoice. Everything adds up as you go.</p>
     <article class="paper" id="paper" aria-label="Invoice"></article>
@@ -256,6 +257,7 @@ select.f{appearance:none;cursor:pointer}
     <div class="card">
       <h3>This financial year</h3>
       <div class="fy"><div><b id="fyBilled">₹0</b><span>Billed</span></div><div><b id="fyPaid">₹0</b><span>Received</span></div><div><b id="fyDue">₹0</b><span>Due</span></div></div>
+      <button class="btn" id="bGst" type="button" style="margin-top:10px;width:100%;justify-content:center">GST export for your CA</button>
     </div>
     <div class="card">
       <h3>Your details</h3>
@@ -3270,6 +3272,7 @@ paper.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.cla
 paper.addEventListener("input", (e) => {
   const k = e.target.dataset.k; if (!k) return;
   if (k === "no") doc.autoNo = false; // typed by hand: keep it as is
+  if (/^items\.\d+\.d$/.test(k)) delete doc.items[+k.split(".")[1]].auto;
   setPath(doc, k, /\.r$/.test(k) || k === "disc" ? String(num(e.target.value) || (e.target.value.trim() ? 0 : "")) : e.target.value);
   if (e.target.tagName === "TEXTAREA") fit(e.target);
   if (k === "client.name") e.target.value = e.target.value.replace(/\n/g, " ");
@@ -3320,6 +3323,7 @@ function stageState(k, key) {
   const inv = ds.find((b) => b.type === "tax"), dem = ds.find((b) => b.type === "demand" || b.type === "proforma");
   if (inv?.status === "paid") return { cls: "paid", label: "Paid", doc: inv };
   if (inv) { const late = inv.due && todayStr() > addDays(inv.due, 15); return { cls: late ? "late" : "inv", label: late ? "Overdue" : "Invoiced", doc: inv }; }
+  if (dem?.status === "paid") return { cls: "paid", label: "Paid", doc: dem };
   if (dem) return { cls: "inv", label: "Demanded", doc: dem };
   return { cls: "due", label: "To bill", doc: null };
 }
@@ -3334,6 +3338,10 @@ function stops(k) {
     lines: () => [{ d: `Variation order ${v.no}: ${v.desc}\n50% ${h === "a" ? "on signing the variation order" : "on completion of the work"}${isDesign(k) ? "" : " (clause 7.3)"}`, sac: isDesign(k) ? k.sacD : k.sacT, q: "1", u: "", r: String(r2(num(v.amount) / 2)), g: 18, inc: true }] })));
   return out;
 }
+function receivedOf(docs) {
+  const keys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String), taxKeys = new Set(docs.filter((b) => b.type === "tax").flatMap(keys));
+  return docs.filter((b) => b.status === "paid" && (b.type === "tax" || ((b.type === "proforma" || b.type === "demand") && !keys(b).some((x) => taxKeys.has(x))))).reduce((a, b) => a + calc(b).total, 0);
+}
 function interestDue(k) {
   return ofContract(k).filter((b) => b.type === "tax" && b.status !== "paid" && b.due && todayStr() > addDays(b.due, 15)).map((b) => {
     const days = Math.round((new Date(todayStr()) - new Date(b.due)) / 864e5), amt = r2(calc(b).total * 0.015 * days / 30);
@@ -3344,7 +3352,7 @@ function road() {
   if (window.NIS_CLIENT) return;
   const el = $("#road"), k = contracts[roadK] || contracts.c1402, m = kMoney(k);
   const st = stops(k), done = ofContract(k).filter((b) => b.type === "tax");
-  const billed = done.reduce((a, b) => a + calc(b).total, 0), paid = done.filter((b) => b.status === "paid").reduce((a, b) => a + calc(b).total, 0);
+  const billed = done.reduce((a, b) => a + calc(b).total, 0), paid = receivedOf(ofContract(k));
   const voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum, late = interestDue(k);
   el.innerHTML = `<section class="road" aria-label="Contract payment schedule">
     <div class="hd"><img src="${IMG["blueprint"]}" alt="NAYO">
@@ -3476,19 +3484,21 @@ function side() {
   $("#sigSlip").innerHTML = sg.img ? `${sg.seal !== false ? `<img class="k" src="${sealImg()}" alt="">` : ""}<img class="s" src="${sg.img}" alt="Your signature">` : `<span class="none">No signature yet</span>`;
   $("#sigOnBox").hidden = !sg.img; $("#sigOn").checked = !doc.unsigned;
   $("#bSig").textContent = sg.img ? "Change signature" : "Set up your signature";
+  duesBanner();
   $("#nSaved").textContent = Object.keys(book).length ? `(${Object.keys(book).length})` : "";
 }
 $("#types").innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="button" data-t="${k}">${esc(t.name)}</button>`).join("");
 $("#types").addEventListener("click", (e) => {
   const b = e.target.closest("[data-t]"); if (!b || b.dataset.t === doc.type) return;
+  if (b.dataset.t === "receipt" && book[doc.id] && ["tax", "proforma", "demand"].includes(book[doc.id].type)) { if (dirty && !confirmLeave()) return; doc = receiptFor(book[doc.id]); dirty = true; render(); say(`Receipt for ${book[doc.forDoc].no}. Add the UTR or cheque number, then save: the bill is marked paid too.`); return; }
   const was = doc.type; doc.type = b.dataset.t;
   if (!book[doc.id]) doc.autoNo = true;
   if (!TYPES[doc.type].gst) doc.items.forEach((i) => (i.g = 0)); else if (!TYPES[was].gst) doc.items.forEach((i) => (i.g = 18));
-  if (book[doc.id] && book[doc.id].type !== doc.type) { doc = { ...JSON.parse(JSON.stringify(doc)), id: uid(), no: "", status: "draft", paidOn: "", paidRef: "" }; say(`Started a ${TYPES[doc.type].name.toLowerCase()} from it. Save to keep it.`); }
+  if (book[doc.id] && book[doc.id].type !== doc.type) { const src = book[doc.id], keepPaid = src.status === "paid" && doc.type === "tax"; doc = { ...JSON.parse(JSON.stringify(doc)), id: uid(), no: "", fromDoc: src.id, status: keepPaid ? "paid" : "draft", paidOn: keepPaid ? src.paidOn : "", paidRef: keepPaid ? src.paidRef : "" }; delete doc.remindedAt; say(`Started a ${TYPES[doc.type].name.toLowerCase()} from it. Save to keep it.`); }
   dirty = true; render();
 });
 $("#status").addEventListener("click", (e) => { const b = e.target.closest("[data-s]"); if (!b) return; doc.status = b.dataset.s; if (doc.status === "paid" && !doc.paidOn) doc.paidOn = todayStr(); dirty = true; if (book[doc.id]) saveDoc(); else render(); });
-$("#paidOn").onchange = (e) => { doc.paidOn = e.target.value; dirty = true; book[doc.id] ? saveDoc() : render(); };
+$("#paidOn").onchange = (e) => { doc.paidOn = e.target.value; dirty = true; if (doc.forDoc && doc.items[0]?.auto) doc.items[0].d = receiptLine(doc); book[doc.id] ? saveDoc() : render(); };
 $("#paidRef").oninput = (e) => { doc.paidRef = e.target.value; dirty = true; };
 $("#paidRef").onchange = () => (book[doc.id] ? saveDoc() : render());
 $("#incl").onchange = (e) => { doc.incl = e.target.checked; dirty = true; render(); };
@@ -3520,7 +3530,20 @@ async function connect() {
     db.collection(base() + "/lists/settings").onSnapshot((s) => { const c = s.docs.find((x) => x.id === "company"); if (c) { co = { ...DEF_CO, ...c.data() }; LS.set("ng.co", co); render(); } });
   } catch (e) { console.warn(e); }
 }
+function receiptLine(r) {
+  const src = book[r.forDoc] || {}, mode = /^\d{6}$/.test(String(r.paidRef || "").trim()) ? "Cheque" : "Bank transfer";
+  return `Received against ${String(TYPES[src.type]?.name || "invoice").toLowerCase()} ${src.no || ""} dated ${fmtD(src.date)}\n${r.paidRef ? `${mode}, ref. ${r.paidRef}` : "Bank transfer / cheque"}, received on ${fmtD(r.paidOn || r.date)}`;
+}
+function receiptFor(src) {
+  const r = blank("receipt");
+  Object.assign(r, { client: { ...src.client }, project: src.project, ref: src.no, contractId: src.contractId, forDoc: src.id, status: "paid", paidOn: src.paidOn || todayStr(), paidRef: src.paidRef || "", autoNo: true, unsigned: src.unsigned });
+  if (src.stage != null) r.stage = src.stage; if (src.stages) r.stages = [...src.stages];
+  r.items = [{ d: "", sac: "", q: "1", u: "", r: String(calc(src).total), g: 0, inc: false, auto: true }];
+  r.items[0].d = receiptLine(r);
+  return r;
+}
 async function saveDoc() {
+  if (doc.type === "receipt" && doc.forDoc && doc.items[0]?.auto) doc.items[0].d = receiptLine(doc); // keep the line in step with the date and reference
   if (!doc.no) doc.no = nextNo(doc.type);
   const clash = Object.values(book).find((b) => b.id !== doc.id && b.no && String(b.no).trim().toLowerCase() === String(doc.no).trim().toLowerCase());
   if (clash) { say(`${doc.no} is already used for ${clash.client.name || "another document"}. Change the number, then save.`); return; }
@@ -3535,7 +3558,14 @@ async function saveDoc() {
   const ck = String(doc.client.name || "").trim().toLowerCase();
   if (ck) { clients[ck] = { ...doc.client }; LS.set("ng.clients", clients); fillClients(); if (db) db.collection(base() + "/lists/clients").doc(ck.replace(/[^a-z0-9]+/g, "-").slice(0, 60) || "c").set({ ...doc.client }).catch(() => {}); }
   if (db) { try { await db.collection(base()).doc(doc.id).set({ kind: "doc", doc: book[doc.id] }); } catch { say("Saved on this device. It will sync when you're back online."); } }
-  dirty = false; render(); say(`Saved ${doc.no}.`);
+  // a receipt marks its bill paid, on every device and on the client's link
+  const src = doc.type === "receipt" && doc.forDoc && book[doc.forDoc];
+  if (src && (src.status !== "paid" || src.paidRef !== doc.paidRef || src.paidOn !== doc.paidOn)) {
+    const upd = { ...src, status: "paid", paidOn: doc.paidOn || doc.date, paidRef: doc.paidRef || src.paidRef || "", receiptNo: doc.no };
+    book[src.id] = upd; LS.set("ng.book", book);
+    if (db) try { await db.collection(base()).doc(src.id).set({ kind: "doc", doc: upd }); } catch {}
+  }
+  dirty = false; render(); say(src ? `Saved ${doc.no}. ${src.no} is now marked paid.` : `Saved ${doc.no}.`);
 }
 async function saveCo() { LS.set("ng.co", co); if (db) try { await db.collection(base() + "/lists/settings").doc("company").set(co); } catch {} }
 function fillClients() { let dl = $("#clientList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "clientList"; document.body.appendChild(dl); } dl.innerHTML = Object.values(clients).map((c) => `<option value="${esc(c.name)}"></option>`).join(""); }
@@ -3692,7 +3722,7 @@ function drawPortal() {
   const m = kMoney(k), voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum;
   const mine = Object.values(book).filter((b) => b.contractId === k.id && (b.status === "sent" || b.status === "paid")).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.no || "").localeCompare(a.no || ""));
   const tax = mine.filter((b) => b.type === "tax");
-  const paid = tax.filter((b) => b.status === "paid").reduce((a, b) => a + calc(b).total, 0), billed = tax.reduce((a, b) => a + calc(b).total, 0);
+  const paid = receivedOf(mine), billed = tax.reduce((a, b) => a + calc(b).total, 0);
   const keysOf = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String);
   const taxKeys = new Set(tax.flatMap(keysOf));
   const owing = mine.filter((b) => b.status === "sent" && (b.type === "tax" || ((b.type === "demand" || b.type === "proforma") && !keysOf(b).some((x) => taxKeys.has(x)))));
@@ -3739,6 +3769,129 @@ $("#pvPdf").onclick = async () => {
 };
 const alertMsg = (m) => { const t = document.createElement("div"); t.className = "pp-toast"; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 4000); };
 if (window.NIS_CLIENT) window.NIS_CLIENT.onload = () => portal();
+
+
+// --- money owed: every sent bill that isn't paid, across all clients ---
+function nayoPic(n) { return (typeof IMG !== "undefined" && IMG[n]) || "img/nayo-" + n + ".png"; }
+function owed() {
+  const all = Object.values(book), keys = (b) => (b.stages || [b.stage]).filter((x) => x != null).map(String), taxKeys = {};
+  all.filter((b) => b.type === "tax" && b.contractId).forEach((b) => keys(b).forEach((x) => (taxKeys[b.contractId] = taxKeys[b.contractId] || new Set()).add(x)));
+  const replaced = new Set(all.filter((b) => b.fromDoc).map((b) => b.fromDoc)); // a proforma that became a tax invoice is counted once
+  const t = todayStr();
+  return all.filter((b) => b.status === "sent" && ["tax", "proforma", "demand"].includes(b.type) && !(b.type !== "tax" && (replaced.has(b.id) || (b.contractId && keys(b).some((x) => taxKeys[b.contractId]?.has(x))))))
+    .map((b) => ({ b, amt: calc(b).total, days: b.due ? Math.round((new Date(t + "T12:00:00") - new Date(b.due + "T12:00:00")) / 864e5) : 0 }))
+    .sort((x, y) => y.days - x.days || y.amt - x.amt);
+}
+const dueWord = (o) => o.days > 0 ? `Overdue ${o.days} day${o.days > 1 ? "s" : ""}` : o.days === 0 ? "Due today" : `Due in ${-o.days} day${o.days < -1 ? "s" : ""}`;
+function duesBanner() {
+  const el = $("#dues"); if (!el || window.NIS_CLIENT) return;
+  const list = owed(), tot = list.reduce((a, o) => a + o.amt, 0), late = list.filter((o) => o.days > 0), week = list.filter((o) => o.days <= 0 && o.days >= -7);
+  const who = new Set(list.map((o) => o.b.client.name || "No client")).size;
+  el.innerHTML = list.length ? `<button type="button" class="dues" id="bDues">
+      <span class="dk">To collect</span><b class="dt">${lakh(tot)}</b><span class="dw">${who} client${who > 1 ? "s" : ""} · ${list.length} bill${list.length > 1 ? "s" : ""}</span>
+      ${late.length ? `<span class="dl"><i></i>${lakh(late.reduce((a, o) => a + o.amt, 0))} overdue</span>` : ""}${week.length ? `<span class="dn">${lakh(week.reduce((a, o) => a + o.amt, 0))} due this week</span>` : ""}
+      <span class="dgo">See who owes ›</span></button>`
+    : `<div class="dues ok"><span class="dk">To collect</span><b class="dt">₹0</b><span class="dw">Every bill you've sent is paid.</span></div>`;
+  if ($("#bDues")) $("#bDues").onclick = openDues;
+}
+async function openDues() {
+  const list = owed(), groups = {};
+  list.forEach((o) => { const g = o.b.client.name || "No client"; (groups[g] = groups[g] || []).push(o); });
+  const tot = list.reduce((a, o) => a + o.amt, 0);
+  const links = {};
+  if (window.NIS_LINKS) await Promise.all([...new Set(list.map((o) => o.b.contractId).filter(Boolean))].map(async (cid) => { try { const l = await NIS_LINKS.get(cid); if (l) links[cid] = NIS_LINKS.url(l.token); } catch {} }));
+  const waFor = (o) => {
+    const b = o.b, ph = String(b.client.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph;
+    const first = String(b.client.name || "").replace(/^(mr|mrs|ms|dr)\.?\s+/i, "").split(" ")[0] || "Sir/Madam";
+    const msg = `Dear ${first},\n\nA gentle reminder that ${TYPES[b.type].name.toLowerCase()} ${b.no} dated ${fmtD(b.date)} for ${money(o.amt)}${b.project ? ` (${b.project})` : ""} ${o.days > 0 ? `was due on ${fmtD(b.due)}` : `is due on ${fmtD(b.due)}`}.${links[b.contractId] ? `\n\nYou can view and download it here:\n${links[b.contractId]}` : ""}\n\nBank transfer to ${co.accName}, ${co.bank}, A/c ${co.acc}, IFSC ${co.ifsc}.\n\nPlease ignore this if you've already paid. Thank you!\n\nRegards,\nNayash Group`;
+    return to ? `https://wa.me/${to}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  };
+  openDrawer("To collect", `<div class="dz-hd"><img src="${nayoPic(list.some((o) => o.days > 0) ? "point" : "thumbs-up")}" alt=""><div><span>Waiting to come in</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${list.length} bill${list.length === 1 ? "" : "s"} marked Sent and not yet paid</em></div></div>
+    ${list.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.amt, 0))}</span></header>
+      ${os.map((o) => `<div class="dz-r ${o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">${esc(TYPES[o.b.type].name)} · ${esc(o.b.no)}</span><b>${money(o.amt)}</b><span class="tg">${dueWord(o)}</span>${o.b.remindedAt ? `<span class="rm">Reminded ${fmtD(o.b.remindedAt.slice(0, 10))}</span>` : ""}</div>
+        <div class="dz-a"><a class="btn wa" target="_blank" rel="noopener" data-rem="${esc(o.b.id)}" href="${esc(waFor(o))}">Remind</a><button class="btn" type="button" data-open="${esc(o.b.id)}">Open</button></div></div>`).join("")}</section>`).join("")
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>Nothing to collect. Every bill you've sent is paid.</div></div>`}
+    <div class="sub" style="margin-top:6px">Drafts aren't counted. When money comes in, make a receipt from the bill or tap <b>Paid</b> on it.</div>`);
+  $("#dBody").onclick = async (e) => {
+    const r = e.target.closest("[data-rem]");
+    if (r) { const b = book[r.dataset.rem]; if (b) { b.remindedAt = new Date().toISOString(); LS.set("ng.book", book); if (db) db.collection(base()).doc(b.id).set({ kind: "doc", doc: b }).catch(() => {}); if (doc.id === b.id) doc.remindedAt = b.remindedAt; } return; }
+    const o = e.target.closest("[data-open]"); if (!o) return;
+    if (dirty && !confirmLeave()) return;
+    doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false; closeDrawer(); render();
+  };
+}
+
+// --- GST export for the CA: one Excel file per month (or the whole year) ---
+function gstRows(from, to) {
+  const inv = Object.values(book).filter((b) => b.type === "tax" && b.status !== "draft" && b.date >= from && b.date <= to).sort((a, b) => (a.date + a.no).localeCompare(b.date + b.no));
+  const b2b = [], b2c = [], hsn = {}, sum = { n: 0, val: 0, tx: 0, c: 0, s: 0, i: 0 };
+  inv.forEach((b) => {
+    const c = calc(b), k = c.sub ? (c.sub - c.disc) / c.sub : 1, pos = b.client.state || co.state, reg = !!String(b.client.gstin || "").trim();
+    const byRate = {};
+    c.lines.forEach((l, i) => {
+      const tx = l.taxable * k, gst = tx * l.g / 100, cg = c.intra ? gst / 2 : 0, ig = c.intra ? 0 : gst;
+      const R = (byRate[l.g] = byRate[l.g] || { tx: 0, c: 0, i: 0 }); R.tx += tx; R.c += cg; R.i += ig;
+      const sac = String(b.items[i].sac || "").trim() || "—", hk = sac + "|" + l.g + "|" + (reg ? "B2B" : "B2C");
+      const H = (hsn[hk] = hsn[hk] || { sac, g: l.g, to: reg ? "B2B" : "B2C", desc: String(b.items[i].d || "").split("\n")[0].slice(0, 60), q: 0, val: 0, tx: 0, c: 0, i: 0 });
+      H.q += num(b.items[i].q) || 1; H.val += tx + gst; H.tx += tx; H.c += cg; H.i += ig;
+    });
+    Object.entries(byRate).forEach(([g, R]) => (reg ? b2b : b2c).push([reg ? String(b.client.gstin).trim().toUpperCase() : "", b.client.name || "", b.no, fmtD(b.date), c.total, pos, "N", reg ? "Regular" : (c.intra ? "Intra-state" : "Inter-state"), +g, r2(R.tx), r2(R.c), r2(R.c), r2(R.i)]));
+    sum.n++; sum.val += c.total; sum.tx += c.taxable; sum.c += c.cgst; sum.s += c.sgst; sum.i += c.igst;
+  });
+  return { inv, b2b, b2c, hsn: Object.values(hsn), sum };
+}
+function xlsx(sheets) { // a small Excel writer: inline strings, one bold header row, 2-decimal numbers
+  const X = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const col = (i) => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const sheetXml = (sh) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${sh.head || 1}" topLeftCell="A${(sh.head || 1) + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${sh.rows[sh.head ? sh.head - 1 : 0].map((_, i) => `<col min="${i + 1}" max="${i + 1}" width="${sh.w?.[i] || 16}" customWidth="1"/>`).join("")}</cols><sheetData>${sh.rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => { const ref = col(ci) + (ri + 1), hd = ri < (sh.head || 1) ? ' s="1"' : ""; if (v === "" || v == null) return `<c r="${ref}"${hd}/>`; if (typeof v === "number" && !hd) return `<c r="${ref}" s="${Number.isInteger(v) && sh.ints?.includes(ci) ? 3 : 2}"><v>${v}</v></c>`; return `<c r="${ref}" t="inlineStr"${hd}><is><t xml:space="preserve">${X(v)}</t></is></c>`; }).join("")}</row>`).join("")}</sheetData></worksheet>`;
+  const files = [
+    ["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
+    ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((sh, i) => `<sheet name="${X(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF231F20"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
+    ...sheets.map((sh, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(sh)]),
+  ];
+  // store-only zip
+  const enc = new TextEncoder(), crcT = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc = (u) => { let c = 0xffffffff; for (let i = 0; i < u.length; i++) c = crcT[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const parts = [], cen = []; let off = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(([name, text]) => {
+    const nb = enc.encode(name), data = enc.encode(text), c = crc(data);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0)];
+    parts.push(new Uint8Array(head), nb, data);
+    cen.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(c), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    off += head.length + nb.length + data.length;
+  });
+  const cenLen = cen.reduce((a, x) => a + x.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cenLen), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...cen, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function gstFile(label, from, to) {
+  const G = gstRows(from, to), S = G.sum;
+  const head = ["GSTIN of recipient", "Receiver name", "Invoice number", "Invoice date", "Invoice value", "Place of supply", "Reverse charge", "Invoice type", "Rate %", "Taxable value", "CGST", "SGST", "IGST"];
+  const sheets = [
+    { name: "Summary", w: [30, 22], rows: [["Nayash Group: GST summary", label], ["GSTIN", co.gstin || "(add in Your details)"], ["Period", `${fmtD(from)} to ${fmtD(to)}`], ["Tax invoices", S.n], ["Invoice value", r2(S.val)], ["Taxable value", r2(S.tx)], ["CGST", r2(S.c)], ["SGST", r2(S.s)], ["IGST", r2(S.i)], ["Total GST", r2(S.c + S.s + S.i)], ["", ""], ["Notes", "Tax invoices marked Sent or Paid in this period. Drafts, proformas, demand notes, quotations and receipts are left out."], ["", "One row per invoice per GST rate. Prepared by Nayash invoice studio for review by your CA."]], ints: [1] },
+    { name: "B2B (with GSTIN)", w: [20, 26, 18, 14, 14, 20, 10, 12, 8, 14, 12, 12, 12], rows: [head, ...G.b2b] },
+    { name: "B2C (no GSTIN)", w: [20, 26, 18, 14, 14, 20, 10, 12, 8, 14, 12, 12, 12], rows: [head, ...G.b2c] },
+    { name: "HSN-SAC summary", w: [12, 40, 8, 10, 10, 14, 8, 14, 12, 12, 12], rows: [["SAC / HSN", "Description", "To", "UQC", "Total qty", "Total value", "Rate %", "Taxable value", "IGST", "CGST", "SGST"], ...G.hsn.map((h) => [h.sac, h.desc, h.to, "OTH", h.q, r2(h.val), h.g, r2(h.tx), r2(h.i), r2(h.c), r2(h.c)])] },
+    { name: "Invoices", w: [18, 14, 26, 20, 24, 14, 14, 12, 12, 12, 14, 10], rows: [["Invoice number", "Date", "Client", "GSTIN", "Project", "Taxable value", "CGST", "SGST", "IGST", "Round off", "Invoice value", "Status"], ...G.inv.map((b) => { const c = calc(b); return [b.no, fmtD(b.date), b.client.name || "", String(b.client.gstin || "").toUpperCase(), b.project || "", c.taxable, c.cgst, c.sgst, c.igst, c.round, c.total, b.status === "paid" ? "Paid" : "Sent"]; })] },
+  ];
+  return { blob: xlsx(sheets), count: S.n };
+}
+$("#bGst").onclick = () => {
+  const fy = fyOf(todayStr()), y0 = 2000 + +fy.slice(0, 2), months = [];
+  for (let i = 0; i < 12; i++) { const m = (3 + i) % 12, y = y0 + (3 + i >= 12 ? 1 : 0), from = `${y}-${String(m + 1).padStart(2, "0")}-01`, to = `${y}-${String(m + 1).padStart(2, "0")}-${new Date(y, m + 1, 0).getDate()}`; months.push({ from, to, label: new Date(y, m, 15).toLocaleDateString("en-IN", { month: "long", year: "numeric" }), short: new Date(y, m, 15).toLocaleDateString("en-IN", { month: "short" }) }); }
+  const cur = todayStr().slice(0, 7);
+  openDrawer("GST for your CA", `<div class="dz-hd"><img src="${nayoPic("stamp-show")}" alt=""><div><span>Financial year 20${fy}</span><b>Pick a month</b><em>One Excel file: B2B, B2C, SAC summary and every invoice.</em></div></div>
+    <div class="gm">${months.map((m, i) => { const G = gstRows(m.from, m.to); const future = m.from.slice(0, 7) > cur; return `<button type="button" class="gm-t ${m.from.slice(0, 7) === cur ? "now" : ""}" data-m="${i}" ${future ? "disabled" : ""}><span class="mn">${m.short}</span><b>${G.sum.n ? lakh(G.sum.c + G.sum.s + G.sum.i) : "—"}</b><span class="ct">${G.sum.n ? `${G.sum.n} invoice${G.sum.n > 1 ? "s" : ""}` : future ? "Ahead" : "None"}</span></button>`; }).join("")}</div>
+    <button type="button" class="btn" id="gYear" style="width:100%;justify-content:center;margin-top:10px">Whole year so far</button>
+    <div class="sub" style="margin-top:8px">Only tax invoices marked Sent or Paid go in. ${co.gstin ? "" : "Add your GSTIN under <b>Your details</b> so it prints on the summary."}</div>`);
+  const go = async (label, from, to) => { const f = gstFile(label, from, to); if (!f.count) { say(`No tax invoices in ${label}.`); return; } try { await giveFile(`Nayash GST ${label}.xlsx`, f.blob); say(`GST file for ${label} ready: ${f.count} invoice${f.count > 1 ? "s" : ""}.`); } catch (e) { pdfErr(e); } };
+  $("#dBody").querySelectorAll("[data-m]").forEach((b) => (b.onclick = () => { const m = months[+b.dataset.m]; go(m.label, m.from, m.to); }));
+  $("#gYear").onclick = () => go(`FY 20${fy}`, months[0].from, todayStr());
+};
 
 // --- team side: make, share or switch off a client's link ---
 async function clientLink(k) {
@@ -3885,6 +4038,32 @@ body.client{background:var(--bg)}
 .cl-pass{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
 .cl-pass img{height:64px}.cl-pass .k{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.cl-pass b{display:block;font-weight:400;font-size:17px}.cl-pass span{font-size:12px;color:#a99d92}
 .cl-warn{border:1px dashed #b07a12;background:color-mix(in srgb,#e0a42b 12%,transparent);padding:10px 12px;font-size:13px;margin:10px 0}
+.dues{width:100%;display:grid;grid-template-columns:auto auto 1fr auto;grid-template-areas:"k t w go" "k t l go" "k t n go";align-items:center;gap:0 16px;text-align:left;border:0;background:var(--red);color:#fff;padding:12px 18px;margin:0 0 14px;position:relative;overflow:hidden;
+ background-image:repeating-linear-gradient(135deg,transparent 0 16px,rgba(255,255,255,.05) 16px 17px)}
+.dues .dk{grid-area:k;font-size:10px;letter-spacing:2.4px;text-transform:uppercase;font-weight:800;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.8}
+.dues .dt{grid-area:t;font-weight:200;font-size:34px;letter-spacing:-1px;line-height:1}
+.dues .dw{grid-area:w;font-size:12.5px;opacity:.9}
+.dues .dl{grid-area:l;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px}.dues .dl i{width:7px;height:7px;border-radius:50%;background:#fff;animation:nisp 1.2s infinite}
+.dues .dn{grid-area:n;font-size:12.5px;opacity:.9}
+.dues .dgo{grid-area:go;font-weight:700;font-size:13px;border:1.5px solid rgba(255,255,255,.7);padding:8px 12px;white-space:nowrap}
+.dues.ok{background:var(--char);grid-template-areas:"k t w";grid-template-columns:auto auto 1fr}
+@media(max-width:560px){.dues{grid-template-columns:auto 1fr;grid-template-areas:"k t" "k w" "k l" "k n" "k go";gap:2px 12px}.dues .dgo{justify-self:start;margin-top:6px}.dues.ok{grid-template-areas:"k t" "k w";grid-template-columns:auto 1fr}}
+.dz-hd{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
+.dz-hd img{height:70px}.dz-hd span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.dz-hd b{display:block;font-weight:300;font-size:26px;letter-spacing:-.6px}.dz-hd em{font-style:normal;font-size:12px;color:#a99d92}
+.dz-c{border:1px solid var(--line);background:var(--chip);margin-bottom:10px}
+.dz-c header{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px dashed var(--line)}.dz-c header span{font-weight:300;font-size:18px}
+.dz-r{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-left:4px solid transparent}
+.dz-r+.dz-r{border-top:1px solid var(--line)}
+.dz-r.late{border-left-color:var(--red)}.dz-r.soon{border-left-color:#e0a42b}
+.dz-i{display:grid;gap:1px}.dz-i .ty{font-size:11px;color:var(--sub)}.dz-i b{font-weight:600}
+.dz-i .tg{font-size:9.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--sub)}.dz-r.late .tg{color:var(--red)}.dz-r.soon .tg{color:#b07a12}
+.dz-i .rm{font-size:11px;color:var(--sub)}
+.dz-a{display:flex;gap:6px}.dz-a .btn{min-width:76px;justify-content:center;white-space:nowrap}
+.gm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.gm-t{border:1px solid var(--line);background:var(--chip);padding:10px 8px;display:grid;gap:2px;text-align:left;color:var(--ink)}
+.gm-t .mn{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;font-weight:800;color:var(--sub)}.gm-t b{font-weight:300;font-size:16px}.gm-t .ct{font-size:11px;color:var(--sub)}
+.gm-t.now{box-shadow:inset 0 -3px 0 var(--red)}.gm-t:disabled{opacity:.4}
+.gm-t:not(:disabled):hover{background:var(--char);color:#fff}.gm-t:not(:disabled):hover .mn,.gm-t:not(:disabled):hover .ct{color:#c9bfb6}
 .cl-url{display:flex;gap:8px}
 .kinds{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);margin-bottom:12px}
 .kinds button{border:0;background:var(--chip);padding:12px 14px;text-align:left;display:grid;gap:2px;position:relative;color:var(--ink)}
