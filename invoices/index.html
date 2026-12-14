@@ -3359,14 +3359,16 @@ function interestDue(k) {
 }
 function road() {
   if (window.NIS_CLIENT) return;
-  const el = $("#road"), k = contracts[roadK] || contracts.c1402, m = kMoney(k);
+  const el = $("#road"), k = roadContract();
+  if (!k) { el.innerHTML = `<section class="road empty-road"><div class="hd"><img src="${nayoPic("think")}" alt="NAYO"><div class="tt"><div class="k">Contracts</div><h2>No projects yet</h2><div class="sm">Add a contract to bill its stages, track profit and share a client link.</div></div><div class="pick"><button type="button" data-k="+new">+ New contract</button>${archivedCount() ? `<button type="button" class="ed" data-k="+arch">Archived (${archivedCount()})</button>` : ""}</div></div></section>`; return; }
+  const m = kMoney(k);
   const st = stops(k), done = ofContract(k).filter((b) => b.type === "tax" && b.status !== "draft");
   const billed = done.reduce((a, b) => a + calc(b).total, 0), paid = receivedOf(ofContract(k));
   const voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum, late = interestDue(k);
   el.innerHTML = `<section class="road" aria-label="Contract payment schedule">
     <div class="hd"><img src="${IMG["blueprint"]}" alt="NAYO">
       <div class="tt"><div class="k">${isDesign(k) ? "Design contract" : "Contract · Schedule D"}</div><h2>${esc(k.title)}</h2><div class="sm">${esc(k.client.name)} · ${isDesign(k) ? `Design only · ${num(k.dfix) > 0 ? `fixed fee ₹${num(k.dfix).toLocaleString("en-IN")}` : `${k.area.toLocaleString("en-IN")} sq ft × ₹${k.drate}/sq ft`} + GST` : `${k.area.toLocaleString("en-IN")} sq ft · ₹${k.rate.toLocaleString("en-IN")}/sq ft turnkey incl. GST + ₹${k.drate}/sq ft design + GST`}</div></div>
-      <div class="pick">${Object.values(contracts).map((c) => `<button type="button" data-k="${esc(c.id)}" aria-pressed="${c.id === k.id}">${esc(c.title)}</button>`).join("")}<button type="button" data-k="+new">+ New contract</button><button type="button" class="ed" data-k="+comb" aria-pressed="${combine}" style="${combine ? "border-color:#c9252c;color:#fff;background:#3a1d1e" : ""}">${combine ? "Cancel combine" : "Combine bills"}</button><button type="button" class="ed" data-k="+vo">+ Variation order</button>${window.NIS_LINKS ? `<button type="button" class="ed cl" data-k="+client">Client link</button>` : ""}<button type="button" class="ed" data-k="+edit">Edit</button></div>
+      <div class="pick">${Object.values(contracts).filter((c) => !c.archived || c.id === k.id || showArch).map((c) => `<button type="button" data-k="${esc(c.id)}" aria-pressed="${c.id === k.id}" class="${c.archived ? "arch" : ""}">${esc(c.title)}${c.archived ? " · archived" : ""}</button>`).join("")}${archivedCount() ? `<button type="button" class="ed" data-k="+arch" aria-pressed="${showArch}">${showArch ? "Hide archived" : `Archived (${archivedCount()})`}</button>` : ""}<button type="button" data-k="+new">+ New contract</button><button type="button" class="ed" data-k="+comb" aria-pressed="${combine}" style="${combine ? "border-color:#c9252c;color:#fff;background:#3a1d1e" : ""}">${combine ? "Cancel combine" : "Combine bills"}</button><button type="button" class="ed" data-k="+vo">+ Variation order</button>${window.NIS_LINKS ? `<button type="button" class="ed cl" data-k="+client">Client link</button>` : ""}<button type="button" class="ed" data-k="+edit">Edit</button></div>
     </div>
     ${combine ? `<div class="comb"><p>${picked.length ? `${picked.length} selected · ${inr(st.filter((x) => picked.includes(String(x.key))).reduce((a, x) => a + x.amt, 0), 2)}` : "Tap the stages to put on one invoice"}</p><button type="button" data-k="+go" ${picked.length < 2 ? "disabled" : ""}>Bill together</button></div>` : ""}
     <div class="stops">${st.map((x) => { const s2 = stageState(k, x.key), on = combine ? picked.includes(String(x.key)) : doc.contractId === k.id && (String(doc.stage) === String(x.key) || (doc.stages || []).map(String).includes(String(x.key)));
@@ -3379,13 +3381,14 @@ function road() {
   </section>`;
 }
 $("#road").addEventListener("click", (e) => {
-  const k = contracts[roadK] || contracts.c1402;
+  const k = roadContract();
   const p = e.target.closest("[data-k]"); if (p) {
     const v = p.dataset.k;
     if (v === "+new") return contractForm(null);
     if (v === "+edit") return contractForm(k);
     if (v === "+vo") return voForm(k);
     if (v === "+client") return clientLink(k);
+    if (v === "+arch") { showArch = !showArch; return road(); }
     if (v === "+profit") return openProfit(k.id);
     if (v === "+comb") { combine = !combine; picked = []; road(); return; }
     if (v === "+go") {
@@ -3434,7 +3437,12 @@ function contractForm(k, c0) {
       <div class="grid2"><div class="fl"><label for="kTg">Target profit %</label><input class="inp" id="kTg" inputmode="decimal" value="${esc(c.target ?? 30)}"></div><div class="fl"><label>&nbsp;</label><button class="btn" type="button" id="kFill">Fill budget from target</button></div>
       ${BUD_CATS.map((cat) => `<div class="fl"><label for="kb-${cat.replace(/\W+/g, "")}">${esc(cat)}</label><input class="inp" data-bud="${esc(cat)}" id="kb-${cat.replace(/\W+/g, "")}" inputmode="decimal" value="${esc(c.budget?.[cat] || "")}" placeholder="₹"></div>`).join("")}</div>
       <div class="bud-sum" id="kBudSum"></div></section>
-    <div class="msg" id="kMsg"></div><button class="btn red" id="kGo" type="button">Save contract</button>`);
+    <div class="msg" id="kMsg"></div><button class="btn red" id="kGo" type="button">Save contract</button>
+    ${k ? (() => { const ds = Object.values(book).filter((b) => b.contractId === k.id), out = ds.filter((b) => b.status !== "draft"), vb = Object.values(pay).filter((v) => v.contractId === k.id);
+      return `<section class="rmp"><header><img src="${nayoPic("think")}" alt=""><div><b>${k.archived ? "This project is archived" : "Remove this project"}</b><span>${out.length ? `${out.length} bill${out.length > 1 ? "s have" : " has"} gone out for it, so it can't be deleted: those stay on record for GST. Archive it to take it off the strip; its bills, profit and GST stay as they are.` : `Nothing has been sent for it yet. Deleting removes the project${ds.length ? `, its ${ds.length} draft${ds.length > 1 ? "s" : ""}` : ""} and its client link${vb.length ? `. Its ${vb.length} vendor bill${vb.length > 1 ? "s move" : " moves"} to General / office` : ""}.`}</span></div></header>
+        <div class="rmp-a">${k.archived ? `<button class="btn" type="button" id="kArch">Bring it back</button>` : `<button class="btn" type="button" id="kArch">Archive project</button>`}${out.length ? "" : `<button class="btn" type="button" id="kDelP">Delete project</button>`}</div></section>`; })() : ""}`);
+  if ($("#kArch")) $("#kArch").onclick = async () => { const c2 = { ...contracts[k.id] }; c2.archived = !c2.archived; if (!c2.archived) delete c2.archived; await saveContract(c2); if (c2.archived) roadK = ""; closeDrawer(); road(); say(c2.archived ? `${k.title} archived. Find it under Archived on the strip.` : `${k.title} is back on the strip.`); };
+  if ($("#kDelP")) { let armed = false; $("#kDelP").onclick = async () => { if (!armed) { armed = true; $("#kDelP").textContent = `Tap again to delete ${k.title}`; $("#kDelP").classList.add("red"); setTimeout(() => { armed = false; if ($("#kDelP")) { $("#kDelP").textContent = "Delete project"; $("#kDelP").classList.remove("red"); } }, 4000); return; } if (await deleteContract(k)) { closeDrawer(); say(`${k.title} deleted.`); } }; }
   const valueOf = () => { read(); const m = kMoney(c), vo = (c.vos || []).reduce((a, v) => a + num(v.amount), 0); return m.tk / 1.18 + m.df + vo / 1.18; };
   const budSum = () => { const v = valueOf(), b = Object.values(c.budget || {}).reduce((a, x) => a + num(x), 0); $("#kBudSum").innerHTML = b ? `Budget <b>${inr(b, 0)}</b> on contract work of <b>${inr(v, 0)}</b> before GST → profit <b class="${v - b < 0 ? "neg" : ""}">${inr(v - b, 0)} (${v ? Math.round((v - b) / v * 100) : 0}%)</b>` : "No budget yet. Fill it from your target, then adjust each line."; };
   $("#kFill").onclick = () => { const v = valueOf(), tg = num($("#kTg").value), total = v * (1 - tg / 100), split = dz ? BUD_SPLIT_DESIGN : BUD_SPLIT_TURNKEY;
@@ -3547,7 +3555,7 @@ const say = (m) => { $("#msg").textContent = m; clearTimeout(say.t); say.t = set
 // --- storage: private to you in this artifact's database, with this browser as a fallback ---
 let db = null, me = null, dirty = false;
 const LS = { get(k, d) { if (window.NIS_CLIENT && /^ng\./.test(k)) return d; try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { if (window.NIS_CLIENT && /^ng\./.test(k)) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-pay = LS.get("ng.pay", {}); book = LS.get("ng.book", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; co = { ...DEF_CO, ...LS.get("ng.co", {}) };
+pay = LS.get("ng.pay", {}); book = LS.get("ng.book", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; purgeGone(); co = { ...DEF_CO, ...LS.get("ng.co", {}) };
 const base = () => `data/users/${me}`;
 async function connect() {
   try { await navigator.storage?.persist?.(); } catch {}
@@ -3565,7 +3573,7 @@ async function connect() {
     }, () => clearTimeout(timer));
     db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); road(); } });
     db.collection(base() + "/lists/clients").onSnapshot((s) => { s.docs.forEach((x) => (clients[x.id] = x.data())); LS.set("ng.clients", clients); fillClients(); });
-    db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => (contracts[x.id] = JSON.parse(JSON.stringify(x.data())))); LS.set("ng.contracts", contracts); road(); });
+    db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => { const v = x.data(); if (v?.deleted) { delete contracts[x.id]; LS.set("ng.gone", [...new Set([...LS.get("ng.gone", []), x.id])]); } else contracts[x.id] = JSON.parse(JSON.stringify(v)); }); purgeGone(); LS.set("ng.contracts", contracts); road(); });
     db.collection(base() + "/lists/settings").onSnapshot((s) => { const c = s.docs.find((x) => x.id === "company"); if (c) { co = { ...DEF_CO, ...c.data() }; LS.set("ng.co", co); render(); } });
   } catch (e) { console.warn(e); }
 }
@@ -4155,7 +4163,7 @@ function budgetAlert(k, before, cat) {
 function stageDate(k, key) { const n = String(key).startsWith("d") ? +String(key).slice(1) : +key; return (k.stages || []).find((st) => st.n === n)?.on || ""; }
 function unbilled(within) { // within: days ahead to include (null = all with a date)
   const t = todayStr(), lim = within == null ? "9999-12-31" : addDays(t, within), out = [];
-  Object.values(contracts).forEach((k) => stops(k).forEach((x) => { const on = stageDate(k, x.key); if (on && on <= lim && !stageState(k, x.key).doc) out.push({ k, x, on, days: Math.round((new Date(t + "T12:00:00") - new Date(on + "T12:00:00")) / 864e5) }); }));
+  Object.values(contracts).filter((k) => !k.archived).forEach((k) => stops(k).forEach((x) => { const on = stageDate(k, x.key); if (on && on <= lim && !stageState(k, x.key).doc) out.push({ k, x, on, days: Math.round((new Date(t + "T12:00:00") - new Date(on + "T12:00:00")) / 864e5) }); }));
   return out.sort((a, b) => a.on.localeCompare(b.on));
 }
 const readyToBill = () => unbilled(3);
@@ -4251,6 +4259,29 @@ function quoteMargin(d) { // only for lines priced from the rate book
   const c = calc(d), k = c.sub ? (c.sub - c.disc) / c.sub : 1;
   let cost = 0, price = 0; d.items.forEach((it, i) => { if (num(it.cost) > 0) { cost += num(it.cost) * (num(it.q) || 0); price += c.lines[i].taxable * k; } });
   return { cost: r2(cost), price: r2(price), margin: r2(price - cost), pct: price ? Math.round((price - cost) / price * 100) : 0, n: ls.length };
+}
+
+
+// --- removing projects: delete when nothing has gone out, archive when it has ---
+let showArch = false;
+const archivedCount = () => Object.values(contracts).filter((c) => c.archived).length;
+function roadContract() {
+  if (contracts[roadK]) return contracts[roadK];
+  const all = Object.values(contracts), k = all.find((c) => !c.archived) || all[0] || null;
+  if (k) roadK = k.id; return k;
+}
+function purgeGone() { const gone = LS.get("ng.gone", []); gone.forEach((id) => delete contracts[id]); Object.keys(contracts).forEach((id) => { if (contracts[id]?.deleted) delete contracts[id]; }); }
+async function deleteContract(k) {
+  const docs = Object.values(book).filter((b) => b.contractId === k.id);
+  if (docs.some((b) => b.status !== "draft")) { say("This project has bills that went out. Archive it instead."); return false; }
+  for (const b of docs) { delete book[b.id]; if (db) try { await db.collection(base()).doc(b.id).delete(); } catch {} }
+  LS.set("ng.book", book);
+  for (const v of Object.values(pay).filter((x) => x.contractId === k.id)) await savePay({ ...v, contractId: "" }); // bills stay, as general / office
+  if (window.NIS_LINKS) try { const l = await NIS_LINKS.get(k.id); if (l) await NIS_LINKS.off(l.token); } catch {}
+  delete contracts[k.id]; LS.set("ng.contracts", contracts); LS.set("ng.gone", [...new Set([...LS.get("ng.gone", []), k.id])]);
+  if (db) try { await db.collection(base() + "/lists/contracts").doc(k.id).set({ id: k.id, deleted: true }); } catch {}
+  if (doc.contractId === k.id) { doc = blank(doc.type); dirty = false; }
+  roadK = ""; render(); road(); side(); return true;
 }
 
 // --- GST export for the CA: one Excel file per month (or the whole year) ---
@@ -4603,6 +4634,10 @@ body.client{background:var(--bg)}
 .rq-sum{font-size:12.5px;margin:10px 0;padding:8px 10px;background:var(--bg);border-left:3px solid var(--red)}
 .qm{margin-top:10px;background:var(--char);color:#fff;padding:10px 12px;box-shadow:inset 0 -3px 0 var(--red)}
 .qm span{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:800}.qm b{font-weight:300;font-size:22px;color:#7fd3a0}.qm em{display:block;font-style:normal;font-size:11.5px;color:#a99d92}
+.rmp{border:1px dashed var(--red);margin-top:16px}
+.rmp header{display:flex;gap:10px;align-items:center;padding:10px 12px}.rmp header img{height:52px}.rmp header b{display:block;color:var(--red)}.rmp header span{font-size:12px;color:var(--sub)}
+.rmp-a{display:flex;gap:8px;flex-wrap:wrap;padding:0 12px 12px}
+.road .pick .arch{opacity:.6;font-style:italic}
 .cl-url{display:flex;gap:8px}
 .dues2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin:0 0 14px}.dues2 .dues{margin:0}
 @media(max-width:900px){.dues2{grid-template-columns:1fr}}
