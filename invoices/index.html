@@ -3114,13 +3114,23 @@ const STD_STAGES = [
   { n: 5, name: "Shutters, laminates, paint and lighting installed", d: 0, t: 15 },
   { n: 6, name: "Handover and snag list closed", d: 0, t: 5 },
 ];
+const DESIGN_STAGES = [
+  { n: 1, name: "Advance on signing the agreement", d: 20, t: 0 },
+  { n: 2, name: "Concept and space planning approved", d: 25, t: 0 },
+  { n: 3, name: "3D views and design freeze", d: 30, t: 0 },
+  { n: 4, name: "Working drawings (GFC) issued", d: 15, t: 0 },
+  { n: 5, name: "Site visits complete and project closed", d: 10, t: 0 },
+];
+const isDesign = (k) => k.kind === "design";
 const C1402 = { id: "c1402", title: "Flat 1402, Tamara Uprise", client: { name: "", addr: "", gstin: "", state: "27-Maharashtra", phone: "", email: "" },
   area: 2163, rate: 3000, drate: 150, sacD: "998391", sacT: "9954", agreement: "Turnkey Interiors Agreement, Flat 1402, Tamara Uprise", signed: "", stages: STD_STAGES, vos: [] };
-const CONTRACT_TERMS = (k) => `As per the ${k.agreement}${k.signed ? " dated " + fmtD(k.signed) : ""}.\nPayable within 7 days of this invoice (clause 4.2), by bank transfer or cheque in Nayash Group's name only. Cash paid to any staff member or vendor is not a payment (clause 4.3).\nAmounts overdue by more than 15 days carry interest at 1.5% per month (clause 4.4).`;
-const kMoney = (k) => { const tk = k.area * k.rate, df = k.area * k.drate; return { tk, df, dg: r2(df * 0.18), price: r2(tk + df * 1.18) }; };
+const CONTRACT_TERMS = (k) => isDesign(k)
+  ? `As per the ${k.agreement}${k.signed ? " dated " + fmtD(k.signed) : ""}.\nPayable within 7 days of this invoice, by bank transfer or cheque in Nayash Group's name only. Cash paid to any staff member is not a payment.\nAmounts overdue by more than 15 days carry interest at 1.5% per month.`
+  : `As per the ${k.agreement}${k.signed ? " dated " + fmtD(k.signed) : ""}.\nPayable within 7 days of this invoice (clause 4.2), by bank transfer or cheque in Nayash Group's name only. Cash paid to any staff member or vendor is not a payment (clause 4.3).\nAmounts overdue by more than 15 days carry interest at 1.5% per month (clause 4.4).`;
+const kMoney = (k) => { const tk = isDesign(k) ? 0 : k.area * k.rate, df = num(k.dfix) > 0 ? num(k.dfix) : k.area * k.drate; return { tk, df, dg: r2(df * 0.18), price: r2(tk + df * 1.18) }; };
 function stageLines(k, st) {
   const m = kMoney(k), out = [];
-  if (st.d) out.push({ d: `Design fee, ${st.d}% instalment (Stage ${st.n}: ${st.name})\n${k.area.toLocaleString("en-IN")} sq ft × ₹${k.drate}/sq ft = ₹${r2(m.df * st.d / 100).toLocaleString("en-IN")} + 18% GST`, sac: k.sacD, q: "1", u: "", r: String(r2(m.df * st.d / 100 * 1.18)), g: 18, inc: true });
+  if (st.d) out.push({ d: `${isDesign(k) ? "Interior design fee" : "Design fee"}, ${st.d}% instalment (Stage ${st.n}: ${st.name})\n${num(k.dfix) > 0 ? `${st.d}% of fixed design fee ₹${num(k.dfix).toLocaleString("en-IN")}` : `${k.area.toLocaleString("en-IN")} sq ft × ₹${k.drate}/sq ft`} = ₹${r2(m.df * st.d / 100).toLocaleString("en-IN")} + 18% GST`, sac: k.sacD, q: "1", u: "", r: String(r2(m.df * st.d / 100 * 1.18)), g: 18, inc: true });
   if (st.t) out.push({ d: `Turnkey interior works, ${st.t}% of turnkey value (Stage ${st.n}: ${st.name})\n${k.area.toLocaleString("en-IN")} sq ft × ₹${k.rate.toLocaleString("en-IN")}/sq ft, GST included`, sac: k.sacT, q: "1", u: "", r: String(r2(m.tk * st.t / 100)), g: 18, inc: true });
   return out;
 }
@@ -3315,12 +3325,13 @@ function stageState(k, key) {
 }
 function stops(k) {
   const out = [];
-  if (k.splitDesign !== false) { // design fee on its own invoices, then the turnkey stages
+  if (isDesign(k)) k.stages.filter((st) => st.d).forEach((st) => out.push({ key: "d" + st.n, n: "D" + st.n, name: st.name, amt: r2(kMoney(k).df * st.d / 100 * 1.18), lines: () => stageLines(k, { ...st, t: 0 }) }));
+  else if (k.splitDesign !== false) { // design fee on its own invoices, then the turnkey stages
     k.stages.filter((st) => st.d).forEach((st) => out.push({ key: "d" + st.n, n: "D" + st.n, name: `Design fee ${st.d}%: ${st.name}`, amt: r2(kMoney(k).df * st.d / 100 * 1.18), lines: () => stageLines(k, { ...st, t: 0 }) }));
     k.stages.filter((st) => st.t).forEach((st) => out.push({ key: st.n, n: pad(st.n), name: st.name, amt: r2(kMoney(k).tk * st.t / 100), lines: () => stageLines(k, { ...st, d: 0 }) }));
   } else k.stages.forEach((st) => out.push({ key: st.n, n: pad(st.n), name: st.name, amt: stageTotal(k, st), lines: () => stageLines(k, st) }));
   (k.vos || []).forEach((v, i) => ["a", "b"].forEach((h) => out.push({ key: `vo${v.id}${h}`, n: `V${i + 1}`, name: `${v.no}: ${v.desc}, ${h === "a" ? "50% on signing" : "50% on completion"}`, amt: r2(num(v.amount) / 2),
-    lines: () => [{ d: `Variation order ${v.no}: ${v.desc}\n50% ${h === "a" ? "on signing the variation order" : "on completion of the work"} (clause 7.3)`, sac: k.sacT, q: "1", u: "", r: String(r2(num(v.amount) / 2)), g: 18, inc: true }] })));
+    lines: () => [{ d: `Variation order ${v.no}: ${v.desc}\n50% ${h === "a" ? "on signing the variation order" : "on completion of the work"}${isDesign(k) ? "" : " (clause 7.3)"}`, sac: isDesign(k) ? k.sacD : k.sacT, q: "1", u: "", r: String(r2(num(v.amount) / 2)), g: 18, inc: true }] })));
   return out;
 }
 function interestDue(k) {
@@ -3337,7 +3348,7 @@ function road() {
   const voSum = (k.vos || []).reduce((a, v) => a + num(v.amount), 0), price = m.price + voSum, late = interestDue(k);
   el.innerHTML = `<section class="road" aria-label="Contract payment schedule">
     <div class="hd"><img src="${IMG["blueprint"]}" alt="NAYO">
-      <div class="tt"><div class="k">Contract · Schedule D</div><h2>${esc(k.title)}</h2><div class="sm">${esc(k.client.name)} · ${k.area.toLocaleString("en-IN")} sq ft · ₹${k.rate.toLocaleString("en-IN")}/sq ft turnkey incl. GST + ₹${k.drate}/sq ft design + GST</div></div>
+      <div class="tt"><div class="k">${isDesign(k) ? "Design contract" : "Contract · Schedule D"}</div><h2>${esc(k.title)}</h2><div class="sm">${esc(k.client.name)} · ${isDesign(k) ? `Design only · ${num(k.dfix) > 0 ? `fixed fee ₹${num(k.dfix).toLocaleString("en-IN")}` : `${k.area.toLocaleString("en-IN")} sq ft × ₹${k.drate}/sq ft`} + GST` : `${k.area.toLocaleString("en-IN")} sq ft · ₹${k.rate.toLocaleString("en-IN")}/sq ft turnkey incl. GST + ₹${k.drate}/sq ft design + GST`}</div></div>
       <div class="pick">${Object.values(contracts).map((c) => `<button type="button" data-k="${esc(c.id)}" aria-pressed="${c.id === k.id}">${esc(c.title)}</button>`).join("")}<button type="button" data-k="+new">+ New contract</button><button type="button" class="ed" data-k="+comb" aria-pressed="${combine}" style="${combine ? "border-color:#c9252c;color:#fff;background:#3a1d1e" : ""}">${combine ? "Cancel combine" : "Combine bills"}</button><button type="button" class="ed" data-k="+vo">+ Variation order</button>${window.NIS_LINKS ? `<button type="button" class="ed cl" data-k="+client">Client link</button>` : ""}<button type="button" class="ed" data-k="+edit">Edit</button></div>
     </div>
     ${combine ? `<div class="comb"><p>${picked.length ? `${picked.length} selected · ${inr(st.filter((x) => picked.includes(String(x.key))).reduce((a, x) => a + x.amt, 0), 2)}` : "Tap the stages to put on one invoice"}</p><button type="button" data-k="+go" ${picked.length < 2 ? "disabled" : ""}>Bill together</button></div>` : ""}
@@ -3364,7 +3375,7 @@ $("#road").addEventListener("click", (e) => {
       combine = false; picked = []; dirty = true; render(); say(`${sel.length} stages on one invoice. Check and save.`);
       $("#paper").scrollIntoView({ behavior: "smooth", block: "start" }); return;
     }
-    if (v === "+int") { if (dirty && !confirmLeave()) return; const late = interestDue(k); doc = fromContract(k, "int", late.map((x) => ({ d: `Interest on delayed payment of invoice ${x.b.no} (${money(calc(x.b).total)}), ${x.days} days at 1.5% per month (clause 4.4)`, sac: k.sacT, q: "1", u: "", r: String(x.amt), g: 18, inc: false }))); dirty = true; render(); return; }
+    if (v === "+int") { if (dirty && !confirmLeave()) return; const late = interestDue(k); doc = fromContract(k, "int", late.map((x) => ({ d: `Interest on delayed payment of invoice ${x.b.no} (${money(calc(x.b).total)}), ${x.days} days at 1.5% per month${isDesign(k) ? "" : " (clause 4.4)"}`, sac: isDesign(k) ? k.sacD : k.sacT, q: "1", u: "", r: String(x.amt), g: 18, inc: false }))); dirty = true; render(); return; }
     roadK = v; try { localStorage.setItem("ng.roadK", v); } catch {} road(); return;
   }
   const s2 = e.target.closest("[data-stop]"); if (!s2) return;
@@ -3379,29 +3390,49 @@ function fromContract(k, stage, items) {
   const d = blank("tax"); d.contractId = k.id; d.stage = stage; d.client = { ...k.client }; d.project = k.title; d.items = items; d.terms = CONTRACT_TERMS(k); d.due = addDays(d.date, 7);
   return d;
 }
-function contractForm(k) {
-  const c = k ? JSON.parse(JSON.stringify(k)) : { id: "c" + uid(), title: "", client: { name: "", addr: "", gstin: "", state: "27-Maharashtra", phone: "", email: "" }, area: "", rate: 3000, drate: 150, sacD: "998391", sacT: "9954", agreement: "", signed: "", stages: JSON.parse(JSON.stringify(STD_STAGES)), vos: [] };
+function contractForm(k, c0) {
+  const c = c0 || (k ? JSON.parse(JSON.stringify(k)) : { id: "c" + uid(), kind: "turnkey", title: "", client: { name: "", addr: "", gstin: "", state: "27-Maharashtra", phone: "", email: "" }, area: "", rate: 3000, drate: 150, dfix: "", sacD: "998391", sacT: "9954", agreement: "", signed: "", stages: JSON.parse(JSON.stringify(STD_STAGES)), vos: [] });
+  const dz = isDesign(c), agDef = (dz ? "Interior Design Agreement, " : "Turnkey Interiors Agreement, ") + (c.title || "…");
   const f = (id, l, v, ph = "", full) => `<div class="fl" ${full ? 'style="grid-column:1/-1"' : ""}><label for="${id}">${esc(l)}</label><input class="inp" id="${id}" value="${esc(v)}" placeholder="${esc(ph)}"></div>`;
-  openDrawer(k ? "Edit contract" : "New contract", `<div class="grid2">${f("kT", "Flat / project", c.title, "Flat 603, Sai Aura", 1)}${f("kN", "Client", c.client.name, "Mr. …", 1)}
+  openDrawer(k ? "Edit contract" : "New contract", `<div class="kinds" role="group" aria-label="What Nayash is doing">
+      <button type="button" data-kind="turnkey" aria-pressed="${!dz}"><b>Turnkey</b><span>Design + execution</span></button>
+      <button type="button" data-kind="design" aria-pressed="${dz}"><b>Design only</b><span>Drawings, 3D, site visits</span></button></div>
+    <div class="grid2">${f("kT", "Flat / project", c.title, "Flat 603, Sai Aura", 1)}${f("kN", "Client", c.client.name, "Mr. …", 1)}
     <div class="fl" style="grid-column:1/-1"><label for="kA">Client address</label><textarea class="inp" id="kA" rows="2">${esc(c.client.addr)}</textarea></div>
-    ${f("kP", "Client WhatsApp", c.client.phone)}${f("kG", "Client GSTIN", c.client.gstin, "If any")}${f("kAr", "Area (sq ft)", c.area)}${f("kR", "Turnkey ₹/sq ft (incl. GST)", c.rate)}${f("kD", "Design ₹/sq ft (+ GST)", c.drate)}
-    <div class="fl"><label for="kS">Agreement signed on</label><input class="inp" id="kS" type="date" value="${esc(c.signed)}"></div>${f("kAg", "Agreement name", c.agreement || "Turnkey Interiors Agreement, " + (c.title || "…"), "", 1)}</div>
-    <label class="sw"><input type="checkbox" id="kSplit" ${c.splitDesign !== false ? "checked" : ""}> Bill the design fee on its own invoices</label>
-    <div class="lab" style="margin-top:6px;font-size:10px;letter-spacing:1.6px;color:var(--sub);text-transform:uppercase;font-weight:600">Schedule D: % of design fee and of turnkey per stage</div>
-    ${c.stages.map((st, i) => `<div class="grid2" style="grid-template-columns:minmax(0,1fr) 70px 70px"><input class="inp" data-sn="${i}" value="${esc(st.name)}" aria-label="Stage ${i + 1} name"><input class="inp" data-sd="${i}" value="${st.d}" inputmode="decimal" aria-label="Design %"><input class="inp" data-st="${i}" value="${st.t}" inputmode="decimal" aria-label="Turnkey %"></div>`).join("")}
+    ${f("kP", "Client WhatsApp", c.client.phone)}${f("kG", "Client GSTIN", c.client.gstin, "If any")}${f("kAr", "Area (sq ft)", c.area || "", dz ? "Optional with a fixed fee" : "")}${dz ? "" : f("kR", "Turnkey ₹/sq ft (incl. GST)", c.rate)}${f("kD", "Design ₹/sq ft (+ GST)", c.drate)}${dz ? f("kF", "Or a fixed design fee ₹ (+ GST)", c.dfix || "", "Leave blank to use ₹/sq ft") : ""}
+    <div class="fl"><label for="kS">Agreement signed on</label><input class="inp" id="kS" type="date" value="${esc(c.signed)}"></div>${f("kAg", "Agreement name", c.agreement || agDef, "", 1)}</div>
+    ${dz ? "" : `<label class="sw"><input type="checkbox" id="kSplit" ${c.splitDesign !== false ? "checked" : ""}> Bill the design fee on its own invoices</label>`}
+    <div class="lab" style="margin-top:6px;font-size:10px;letter-spacing:1.6px;color:var(--sub);text-transform:uppercase;font-weight:600">${dz ? "Payment stages: % of the design fee" : "Schedule D: % of design fee and of turnkey per stage"}</div>
+    ${c.stages.map((st, i) => `<div class="grid2" style="grid-template-columns:minmax(0,1fr) 70px${dz ? "" : " 70px"}"><input class="inp" data-sn="${i}" value="${esc(st.name)}" aria-label="Stage ${i + 1} name"><input class="inp" data-sd="${i}" value="${st.d}" inputmode="decimal" aria-label="Design %">${dz ? "" : `<input class="inp" data-st="${i}" value="${st.t}" inputmode="decimal" aria-label="Turnkey %">`}</div>`).join("")}
+    <div style="display:flex;gap:8px"><button class="btn" type="button" id="kAdd">+ Stage</button>${c.stages.length > 1 ? `<button class="btn" type="button" id="kDel">− Last stage</button>` : ""}</div>
     <div class="msg" id="kMsg"></div><button class="btn red" id="kGo" type="button">Save contract</button>`);
-  $("#kGo").onclick = async () => {
+  const read = () => {
     c.title = $("#kT").value.trim(); c.client.name = $("#kN").value.trim(); c.client.addr = $("#kA").value.trim(); c.client.phone = $("#kP").value.trim(); c.client.gstin = $("#kG").value.trim();
-    c.area = num($("#kAr").value); c.rate = num($("#kR").value); c.drate = num($("#kD").value); c.signed = $("#kS").value; c.agreement = $("#kAg").value.trim(); c.splitDesign = $("#kSplit").checked;
-    c.stages = c.stages.map((st, i) => ({ n: i + 1, name: document.querySelector(`[data-sn="${i}"]`).value.trim(), d: num(document.querySelector(`[data-sd="${i}"]`).value), t: num(document.querySelector(`[data-st="${i}"]`).value) }));
+    c.area = num($("#kAr").value); if ($("#kR")) c.rate = num($("#kR").value); c.drate = num($("#kD").value); c.dfix = $("#kF") ? num($("#kF").value) || "" : c.dfix; c.signed = $("#kS").value;
+    const ag = $("#kAg").value.trim(); c.agreement = ag === agDef ? "" : ag; if ($("#kSplit")) c.splitDesign = $("#kSplit").checked;
+    c.stages = c.stages.map((st, i) => ({ n: i + 1, name: document.querySelector(`[data-sn="${i}"]`).value.trim(), d: num(document.querySelector(`[data-sd="${i}"]`).value), t: dz ? 0 : num(document.querySelector(`[data-st="${i}"]`).value) }));
+  };
+  document.querySelectorAll("[data-kind]").forEach((b) => (b.onclick = () => {
+    if (b.dataset.kind === (dz ? "design" : "turnkey")) return;
+    read(); c.kind = b.dataset.kind;
+    c.stages = JSON.parse(JSON.stringify(c.kind === "design" ? DESIGN_STAGES : STD_STAGES)); // each kind starts from its usual stages
+    if (c.kind !== "design") c.dfix = "";
+    contractForm(k, c);
+  }));
+  $("#kAdd").onclick = () => { read(); c.stages.push({ n: c.stages.length + 1, name: "", d: 0, t: 0 }); contractForm(k, c); };
+  if ($("#kDel")) $("#kDel").onclick = () => { read(); c.stages.pop(); contractForm(k, c); };
+  $("#kGo").onclick = async () => {
+    read(); c.agreement = c.agreement || (isDesign(c) ? "Interior Design Agreement, " : "Turnkey Interiors Agreement, ") + c.title;
     const sd = c.stages.reduce((a, x) => a + x.d, 0), stt = c.stages.reduce((a, x) => a + x.t, 0);
-    if (!c.title || !c.area) return ($("#kMsg").textContent = "Add the flat and its area.");
-    if (Math.abs(sd - 100) > 0.01 || Math.abs(stt - 100) > 0.01) return ($("#kMsg").textContent = `Stages must add up to 100%: design is ${sd}%, turnkey is ${stt}%.`);
+    if (!c.title) return ($("#kMsg").textContent = "Add the flat or project name.");
+    if (dz ? !(num(c.dfix) > 0 || (c.area && c.drate)) : !c.area) return ($("#kMsg").textContent = dz ? "Add the area and ₹/sq ft, or a fixed design fee." : "Add the flat's area.");
+    if (c.stages.some((x) => !x.name)) return ($("#kMsg").textContent = "Give every stage a name.");
+    if (Math.abs(sd - 100) > 0.01 || (!dz && Math.abs(stt - 100) > 0.01)) return ($("#kMsg").textContent = dz ? `Stages must add up to 100%: they add up to ${sd}%.` : `Stages must add up to 100%: design is ${sd}%, turnkey is ${stt}%.`);
     await saveContract(c); roadK = c.id; closeDrawer(); road(); say("Contract saved.");
   };
 }
 function voForm(k) {
-  openDrawer("Variation order", `<div class="sub" style="font-size:13px;color:var(--sub)">Billed 50% on signing and 50% on completion (clause 7.3). Enter the amount including GST.</div>
+  openDrawer("Variation order", `<div class="sub" style="font-size:13px;color:var(--sub)">${isDesign(k) ? "Extra design scope, billed" : "Billed"} 50% on signing and 50% on completion${isDesign(k) ? "" : " (clause 7.3)"}. Enter the amount including GST.</div>
     <div class="fl"><label for="vD">What changes</label><textarea class="inp" id="vD" rows="2" placeholder="Loft above guest wardrobe, laminate finish"></textarea></div>
     <div class="fl"><label for="vA">Amount incl. GST (₹)</label><input class="inp" id="vA" inputmode="decimal"></div>
     <button class="btn red" id="vGo" type="button">Add to contract</button>`);
@@ -3675,7 +3706,7 @@ function drawPortal() {
     <div class="pp-in">
       <div class="pp-top"><span class="pp-plate"><img src="${typeof IMG !== "undefined" ? IMG.logo : "img/" + "logo.png"}" alt="Nayash Group"></span><span class="pp-kick">Billing passbook</span></div>
       <div class="pp-main">
-        <div><div class="pp-hi">Hello ${esc(first)},</div><h1>${esc(k.title)}</h1><p class="pp-sm">${esc(k.agreement || "Turnkey interiors agreement")}${k.signed ? " · signed " + fmtD(k.signed) : ""}</p></div>
+        <div><div class="pp-hi">Hello ${esc(first)},</div><h1>${esc(k.title)}</h1><p class="pp-sm">${esc(k.agreement || (isDesign(k) ? "Interior design agreement" : "Turnkey interiors agreement"))}${k.signed ? " · signed " + fmtD(k.signed) : ""}</p></div>
         <img class="pp-nayo" src="${pic(due ? "present" : "thumbs-up")}" alt="NAYO">
       </div>
       <div class="pp-rail" role="img" aria-label="${Math.round(pct(paid))}% of the contract paid"><i class="b" style="width:${pct(billed)}%"></i><i class="p" style="width:${pct(paid)}%"></i></div>
@@ -3683,14 +3714,14 @@ function drawPortal() {
     </div>
   </header>
   <div class="pp-body">
-    <section class="pp-sec"><h2>Your home's journey</h2><p class="pp-note">Each stage is billed when the work reaches it, as agreed in Schedule D.</p>
+    <section class="pp-sec"><h2>${isDesign(k) ? "Your design journey" : "Your home's journey"}</h2><p class="pp-note">${isDesign(k) ? "Each stage is billed when the design reaches it, as agreed in your design agreement." : "Each stage is billed when the work reaches it, as agreed in Schedule D."}</p>
       <div class="pp-road">${st.map((x, i) => { const s2 = stageState(k, x.key), cls = s2.cls === "due" ? "next" : s2.cls; return `<div class="pp-stop s-${cls}" style="--i:${i}"><span class="n">${esc(x.n)}</span><span class="nm">${esc(x.name)}</span><span class="amt">${inr(x.amt, Math.round(x.amt * 100) % 100 ? 2 : 0)}</span><span class="st">${s2.cls === "paid" ? "Paid" : s2.cls === "late" ? "Overdue" : s2.doc ? "Billed" : "Upcoming"}</span></div>`; }).join("")}</div>
     </section>
     <section class="pp-sec"><h2>Invoices and receipts</h2>
       ${mine.length ? `<div class="pp-docs">${mine.map((b) => `<button type="button" class="pp-doc ${b.status}" data-open="${esc(b.id)}"><span class="ty">${esc(TYPES[b.type].name)}</span><span class="no">${esc(b.no)}</span><span class="dt">${fmtD(b.date)}</span><span class="am">${money(calc(b).total)}</span>${tag(b)}<span class="go">View ›</span></button>`).join("")}</div>` : `<p class="pp-note">Nothing has been billed yet. Invoices appear here as soon as they're sent.</p>`}
     </section>
     ${due ? `<section class="pp-sec pp-pay"><h2>How to pay</h2><div class="pp-bank"><div><div class="lab">Bank transfer or cheque to</div><b>${esc(co.accName)}</b><br>${esc(co.bank)}<br>A/c ${esc(co.acc)} · IFSC ${esc(co.ifsc)}${co.upi ? `<br>UPI ${esc(co.upi)}` : ""}</div>${co.upi ? `<div class="qr">${qrSvg(`upi://pay?pa=${co.upi}&pn=${encodeURIComponent(co.accName || "Nayash Group")}&am=${due.toFixed(2)}&cu=INR`)}</div>` : ""}</div>
-      <p class="pp-note">Please pay only by bank transfer or cheque in Nayash Group's name. Cash given to any staff member or vendor is not a payment (clause 4.3).</p></section>` : ""}
+      <p class="pp-note">Please pay only by bank transfer or cheque in Nayash Group's name. Cash given to any staff member or vendor is not a payment${isDesign(k) ? "" : " (clause 4.3)"}.</p></section>` : ""}
     <footer class="pp-foot"><img src="${pic("point")}" alt=""><div><b>Questions about a bill?</b><span>We're one message away.</span></div>${wa ? `<a class="btn wa" href="https://wa.me/${wa}?text=${encodeURIComponent(`Hello Nayash Group, I have a question about my billing for ${k.title}.`)}" target="_blank" rel="noopener">WhatsApp us</a>` : ""}</footer>
   </div>`;
 }
@@ -3854,7 +3885,14 @@ body.client{background:var(--bg)}
 .cl-pass{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
 .cl-pass img{height:64px}.cl-pass .k{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.cl-pass b{display:block;font-weight:400;font-size:17px}.cl-pass span{font-size:12px;color:#a99d92}
 .cl-warn{border:1px dashed #b07a12;background:color-mix(in srgb,#e0a42b 12%,transparent);padding:10px 12px;font-size:13px;margin:10px 0}
-.cl-url{display:flex;gap:8px}.cl-url .inp{flex:1;font-size:12.5px}
+.cl-url{display:flex;gap:8px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);margin-bottom:12px}
+.kinds button{border:0;background:var(--chip);padding:12px 14px;text-align:left;display:grid;gap:2px;position:relative;color:var(--ink)}
+.kinds button+button{border-left:1px dashed var(--line)}
+.kinds b{font-weight:700;font-size:14px}.kinds span{font-size:11.5px;color:var(--sub)}
+.kinds button[aria-pressed=true]{background:var(--char);color:#fff;box-shadow:inset 0 -3px 0 var(--red)}
+.kinds button[aria-pressed=true] span{color:#c9bfb6}
+.kinds button[aria-pressed=true]::after{content:"✓";position:absolute;right:12px;top:10px;color:#ff8a8f;font-weight:800}.cl-url .inp{flex:1;font-size:12.5px}
 </style>
 </body>
 </html>
