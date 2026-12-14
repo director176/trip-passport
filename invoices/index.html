@@ -295,6 +295,55 @@ select.f{appearance:none;cursor:pointer}
 .del.armed{width:92px;background:var(--red);border-color:var(--red);color:#fff}.del.armed svg{display:none}.del.armed span{display:block}
 .pill{align-self:start;font-size:9.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:2px 7px;border:1px solid currentColor;justify-self:end}
 .pill.paid{color:#1f8f4e}.pill.sent{color:#c27a12}.pill.draft{color:var(--sub)}
+/* Saved: filing cabinet */
+.sv-top{position:sticky;top:-16px;z-index:3;background:var(--bg);margin:-16px -16px 4px;padding:12px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.sv-find{position:relative;display:flex;align-items:center}
+.sv-find svg{position:absolute;left:12px;width:18px;height:18px;color:var(--sub);pointer-events:none}
+.sv-find .inp{padding-left:38px;padding-right:74px;width:100%;margin:0}
+.sv-find #svN{position:absolute;right:12px;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.sv-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.sv-chips::-webkit-scrollbar{display:none}
+.sv-chips button{flex:0 0 auto;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;display:inline-flex;gap:6px;align-items:center}
+.sv-chips em{font-style:normal;font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.sv-chips button[aria-pressed="true"]{background:var(--char);border-color:var(--char);color:#fff}.sv-chips button[aria-pressed="true"] em{color:#e3b97a}
+.sv-chips .due{border-color:color-mix(in srgb,var(--red) 55%,var(--line));color:var(--red)}.sv-chips .due[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff}.sv-chips .due[aria-pressed="true"] em{color:#ffd9da}
+.sv-view{display:flex;border:1px solid var(--line);width:max-content}
+.sv-view button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:6px 12px}
+.sv-view button[aria-pressed="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 0 -2px var(--red)}
+#svL{display:grid;gap:14px}
+.sv-fold{position:relative;padding-top:12px}
+.sv-tab{position:relative;width:100%;text-align:left;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:12px 40px 12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t s" "w s" "m s";gap:1px 12px;font:inherit}
+.sv-tab::before{content:"";position:absolute;left:-1px;top:-13px;width:44%;max-width:180px;height:13px;background:var(--chip);border:1px solid var(--line);border-bottom:0;clip-path:polygon(0 0,88% 0,100% 100%,0 100%)}
+.sv-tab::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--line)}
+.sv-fold.owe .sv-tab::after{background:var(--red)}
+.sv-fold.on .sv-tab{border-color:var(--ink)}.sv-fold.on .sv-tab::before{border-color:var(--ink)}
+.sv-tab .t{grid-area:t;font-weight:700;font-size:14.5px;line-height:1.3}
+.sv-tab .w{grid-area:w;font-size:12.5px;color:var(--sub)}
+.sv-tab .m{grid-area:m;font-size:11px;color:var(--sub);letter-spacing:.2px;margin-top:3px}
+.sv-tab .s{grid-area:s;text-align:right;align-self:center;display:grid;gap:1px}
+.sv-tab .s b{font-size:14px;color:var(--red);font-variant-numeric:tabular-nums}
+.sv-tab .s b.ok{color:#1f8f4e;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;border:1.5px solid currentColor;padding:2px 7px;transform:rotate(-4deg);justify-self:end}
+.sv-tab .s b.nil{color:var(--sub);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;font-weight:600}
+.sv-tab .s em{font-style:normal;font-size:10.5px;color:var(--sub);text-transform:uppercase;letter-spacing:1px}
+.sv-tab .chev{position:absolute;right:14px;top:50%;width:9px;height:9px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:translateY(-70%) rotate(45deg);transition:transform .2s}
+.sv-fold.on .chev{transform:translateY(-30%) rotate(-135deg)}
+.sv-in{display:grid;gap:6px;border:1px solid var(--ink);border-top:0;padding:10px 10px 12px;background:color-mix(in srgb,var(--chip) 45%,transparent);animation:svIn .22s ease}
+@keyframes svIn{from{opacity:0;transform:translateY(-6px)}}
+.sv-fold.arch{opacity:.72}
+.sv-div{font-size:10.5px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--sub);display:flex;align-items:center;gap:10px;margin-top:8px}.sv-div::after{content:"";flex:1;border-top:1px dashed var(--line)}
+.sv-no{font-style:normal;font-weight:500;font-size:11.5px;color:var(--sub);margin-left:8px;letter-spacing:.2px}
+.sv-r .inv .a{display:flex;flex-wrap:wrap;align-items:baseline}
+.sv-r.sub{margin-left:22px;position:relative}
+.sv-r.sub::before{content:"";position:absolute;left:-14px;top:-8px;height:calc(50% + 8px);width:11px;border-left:1.5px solid #1f8f4e;border-bottom:1.5px solid #1f8f4e}
+.sv-r.sub .inv{border-style:dashed;border-color:color-mix(in srgb,#1f8f4e 45%,var(--line));padding:8px 12px}
+.sv-r.sub .inv .a{font-weight:600;font-size:13px;color:#1f8f4e}
+.sv-r.sub .del{border-style:dashed}
+.sv-mo{display:grid;gap:6px}
+.sv-mo header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:8px 0 6px;border-bottom:2px solid var(--ink)}
+.sv-mo header b{font-size:12px;letter-spacing:2px;text-transform:uppercase}.sv-mo header span{font-size:11.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+.sv-more{justify-self:center}
+.sv-none{display:flex;gap:14px;align-items:center;padding:24px 4px;color:var(--sub)}.sv-none img{height:90px}.sv-none b{display:block;color:var(--ink)}.sv-none span{font-size:13px}
+.sv-foot{margin-top:24px;padding-top:14px;border-top:1px dashed var(--line);display:grid;gap:6px}
 .empty{display:flex;gap:14px;align-items:center;color:var(--sub);padding:20px 0}
 .empty img{height:110px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -3592,6 +3641,12 @@ $("#types").innerHTML = Object.entries(TYPES).map(([k, t]) => `<button type="but
 $("#types").addEventListener("click", (e) => {
   const b = e.target.closest("[data-t]"); if (!b || b.dataset.t === doc.type) return;
   if (b.dataset.t === "receipt" && book[doc.id] && ["tax", "proforma", "demand"].includes(book[doc.id].type)) { if (dirty && !confirmLeave()) return; if (book[doc.id].status === "draft") { say("Mark the bill Sent first, then record the payment."); return; } return recordPayment(book[doc.id]); }
+  if (doc.type === "receipt" && (book[doc.id] || doc.forDoc)) { // a receipt never turns into a bill: start a fresh one for the same client instead
+    if (dirty && !confirmLeave()) return;
+    const src = (doc.forDoc && book[doc.forDoc]) || doc, nd = blank(b.dataset.t);
+    Object.assign(nd, { client: { ...src.client }, project: src.project || "", contractId: src.contractId || "" });
+    doc = nd; dirty = false; render(); say(`Receipts stay as they are. Started a new ${TYPES[doc.type].name.toLowerCase()} for ${doc.client.name || "this client"}.`); return;
+  }
   const was = doc.type; doc.type = b.dataset.t;
   if (!book[doc.id]) doc.autoNo = true;
   if (!TYPES[doc.type].gst) doc.items.forEach((i) => (i.g = 0)); else if (!TYPES[was].gst) doc.items.forEach((i) => (i.g = 18));
@@ -3686,24 +3741,79 @@ function openDrawer(title, html) { $("#dTitle").textContent = title; $("#dBody")
 function closeDrawer() { drawer.classList.remove("on"); }
 drawer.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+// --- Saved: a filing cabinet. One folder per project, receipts tucked under the bill they paid ---
+const SV = { q: "", f: LS.get("ng.svF", "all"), view: LS.get("ng.svV", "proj"), open: new Set(), more: 1 };
+const SV_F = [["all", "All"], ["due", "To collect"], ["receipt", "Receipts"], ["tax", "Tax invoices"], ["pd", "Proformas & demands"], ["quote", "Quotes"], ["draft", "Drafts"]];
+function svHay(b) { const t = calc(b).total; return [b.client?.name, b.no, b.project, TYPES[b.type]?.name, b.status, b.paidRef, b.ref, b.mode, Math.round(t), t.toFixed(2), fmtD(b.date), ...(b.items || []).map((i) => i.d)].join(" ").toLowerCase().replace(/,/g, ""); }
+function svGroupKey(b) { const src = (b.type === "receipt" && book[b.forDoc]) || b, cid = b.contractId || src.contractId; return cid && contracts[cid] ? "k:" + cid : "p:" + String(src.client?.name || "").trim().toLowerCase() + "|" + String(src.project || "").trim().toLowerCase(); }
+function svRow(b, sub) {
+  const rc = b.type === "receipt", st = rc ? "received" : b.status === "sent" && num(b.part) > 0 ? "part paid" : b.status;
+  return `<div class="invrow sv-r${sub ? " sub" : ""}${rc ? " rc" : ""}"><button type="button" class="inv" data-open="${esc(b.id)}">
+    <span class="a">${sub ? `Received ${esc(fmtD(b.paidOn || b.date))}` : esc(TYPES[b.type].name)}<i class="sv-no">${esc(b.no)}</i></span><span class="c">${money(calc(b).total)}</span>
+    <span class="b">${sub ? esc([isCash(b) ? "Cash" : b.mode, b.paidRef].filter(Boolean).join(" · ") || "Payment") : esc(fmtD(b.date)) + (rc && book[b.forDoc] ? " · for " + esc(book[b.forDoc].no) : "")}</span><span class="pill ${rc ? "paid" : esc(b.status)}">${esc(st)}</span></button><button type="button" class="del" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete?</span></button></div>`;
+}
+function svRows(docs) { // bills newest first, each with its receipts underneath
+  const ids = new Set(docs.map((b) => b.id)), out = [];
+  docs.filter((b) => !(b.type === "receipt" && ids.has(b.forDoc))).sort((a, b) => ((b.type === "receipt" ? b.paidOn || b.date : b.date) + (b.savedAt || "")).localeCompare((a.type === "receipt" ? a.paidOn || a.date : a.date) + (a.savedAt || "")))
+    .forEach((b) => { out.push(svRow(b)); docs.filter((r) => r.type === "receipt" && r.forDoc === b.id).sort((x, y) => (x.paidOn || x.date).localeCompare(y.paidOn || y.date)).forEach((r) => out.push(svRow(r, true))); });
+  return out.join("");
+}
+function svList() {
+  const all = Object.values(book), due = new Map(owed().map((o) => [o.b.id, o.amt])), q = SV.q.trim().toLowerCase().replace(/,/g, "");
+  const pass = (b) => ({ all: true, due: due.has(b.id), receipt: b.type === "receipt", tax: b.type === "tax", pd: b.type === "proforma" || b.type === "demand", quote: b.type === "quote", draft: b.status === "draft" })[SV.f] && (!q || q.split(/\s+/).every((w) => svHay(b).includes(w)));
+  const shown = all.filter(pass);
+  document.querySelectorAll(".sv-chips button").forEach((c) => { const f = c.dataset.f, n = all.filter((b) => ({ all: true, due: due.has(b.id), receipt: b.type === "receipt", tax: b.type === "tax", pd: b.type === "proforma" || b.type === "demand", quote: b.type === "quote", draft: b.status === "draft" })[f]).length; c.querySelector("em").textContent = n; c.hidden = !n && f !== "all" && f !== SV.f; c.setAttribute("aria-pressed", f === SV.f); });
+  const el = $("#svL"); if (!el) return;
+  $("#svN").textContent = "";
+  if (!all.length) { el.innerHTML = `<div class="empty"><img src="${IMG["think"]}" alt=""><div>Nothing saved yet. Your invoices, demands and quotes will line up here.</div></div>`; return; }
+  if (!shown.length) { el.innerHTML = `<div class="sv-none"><img src="${IMG["think"]}" alt=""><div><b>Nothing matches${q ? ` “${esc(SV.q.trim())}”` : ""}.</b><span>Try a client, bill number, amount or UTR.</span></div></div>`; return; }
+  $("#svN").textContent = `${shown.length} of ${all.length}`;
+  if (SV.view === "month") {
+    const list = shown.sort((a, b) => ((b.paidOn && b.type === "receipt" ? b.paidOn : b.date) + (b.savedAt || "")).localeCompare((a.paidOn && a.type === "receipt" ? a.paidOn : a.date) + (a.savedAt || ""))), cap = 40 * SV.more, mo = {};
+    list.slice(0, cap).forEach((b) => { const d = b.type === "receipt" ? b.paidOn || b.date : b.date, m = String(d).slice(0, 7); (mo[m] ||= []).push(b); });
+    el.innerHTML = Object.entries(mo).map(([m, ds]) => { const bil = r2(ds.filter((b) => ["tax", "proforma", "demand"].includes(b.type) && b.status !== "draft").reduce((a, b) => a + calc(b).total, 0)), rec = r2(ds.filter((b) => b.type === "receipt").reduce((a, b) => a + calc(b).total, 0));
+      return `<section class="sv-mo"><header><b>${esc(new Date(m + "-15T12:00:00").toLocaleDateString("en-IN", { month: "long", year: "numeric" }))}</b><span>${bil ? `Billed ${money(bil)}` : ""}${bil && rec ? " · " : ""}${rec ? `Received ${money(rec)}` : ""}</span></header>${ds.map((b) => svRow(b)).join("")}</section>`; }).join("")
+      + (list.length > cap ? `<button type="button" class="btn sv-more" data-more>Show ${Math.min(40, list.length - cap)} more of ${list.length - cap}</button>` : "");
+    return;
+  }
+  const g = {};
+  all.forEach((b) => { const k = svGroupKey(b), src = (b.type === "receipt" && book[b.forDoc]) || b, kk = k.startsWith("k:") ? contracts[k.slice(2)] : null;
+    const x = (g[k] ||= { k, kk, title: kk?.title || src.project || "No project", who: src.client?.name || "No client", docs: [], last: "", due: 0, rec: 0, n: 0 });
+    x.n++; const d = b.type === "receipt" ? b.paidOn || b.date : b.date; if (d > x.last) x.last = d; if (due.has(b.id)) x.due = r2(x.due + due.get(b.id)); if (b.type === "receipt") x.rec = r2(x.rec + calc(b).total); if (pass(b)) x.docs.push(b); });
+  const fs = Object.values(g).filter((x) => x.docs.length).sort((a, b) => !!a.kk?.archived - !!b.kk?.archived || b.last.localeCompare(a.last));
+  const auto = q || SV.f !== "all" || fs.length <= 2;
+  let arch = false;
+  el.innerHTML = fs.map((x) => { const on = (auto || SV.open.has(x.k) || (roadK && x.k === "k:" + roadK)) && !SV.open.has("x:" + x.k), head = !arch && x.kk?.archived ? (arch = true, `<div class="sv-div">Archived projects</div>`) : "";
+    return head + `<section class="sv-fold${on ? " on" : ""}${x.kk?.archived ? " arch" : ""}${x.due > 0.5 ? " owe" : ""}"><button type="button" class="sv-tab" data-fold="${esc(x.k)}" aria-expanded="${on}"><span class="t">${esc(x.title)}</span><span class="w">${esc(x.who)}</span>
+      <span class="m">${x.n} paper${x.n > 1 ? "s" : ""} · last ${esc(fmtD(x.last))}${x.docs.length < x.n ? ` · ${x.docs.length} shown` : ""}</span>
+      <span class="s">${x.due > 0.5 ? `<b>${money(x.due)}</b><em>to collect</em>` : x.rec > 0 ? `<b class="ok">Settled</b><em>${money(x.rec)} in</em>` : `<b class="nil">Nothing billed</b>`}</span><i class="chev" aria-hidden="true"></i></button>
+      ${on ? `<div class="sv-in">${svRows(x.docs)}</div>` : ""}</section>`; }).join("");
+}
 $("#bBook").onclick = () => {
-  const list = Object.values(book).sort((a, b) => (b.date + b.savedAt).localeCompare(a.date + a.savedAt));
-  openDrawer("Saved", `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="bkOut">Back up everything</button><label class="btn" style="cursor:pointer">Restore a backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><div class="msg">${esc(backupNote())}</div>${window.NIS_SYNC ? `<div class="nis-acct"><span>Syncing as <b>${esc(window.NIS_WHO()?.email || "")}</b></span><button class="btn" type="button" id="nisOut">Sign out</button></div>` : ""}
-    <input class="inp" id="q" placeholder="Search client, number or project" aria-label="Search">` + (list.length ? `<div id="ql" style="display:grid;gap:8px">${list.map((b) => `<div class="invrow" data-q="${esc((b.client.name + " " + b.no + " " + b.project).toLowerCase())}"><button type="button" class="inv" data-open="${esc(b.id)}">
-      <span class="a">${esc(b.client.name || "No client")}</span><span class="c">${money(calc(b).total)}</span>
-      <span class="b">${esc(TYPES[b.type].name)} · ${esc(b.no)} · ${esc(fmtD(b.date))}${b.project ? " · " + esc(b.project) : ""}</span><span class="pill ${b.type === "receipt" ? "paid" : esc(b.status)}">${b.type === "receipt" ? "received" : esc(b.status === "sent" && num(b.part) > 0 ? "part paid" : b.status)}</span></button><button type="button" class="del" data-del="${esc(b.id)}" aria-label="Delete ${esc(b.no)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Delete?</span></button></div>`).join("")}</div>`
-    : `<div class="empty"><img src="${IMG["think"]}" alt=""><div>Nothing saved yet. Your invoices, demands and quotes will line up here.</div></div>`));
+  SV.q = ""; SV.more = 1;
+  openDrawer("Saved", `<div class="sv-top"><div class="sv-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input class="inp" id="q" type="search" placeholder="Client, bill no., amount or UTR" aria-label="Search saved papers" autocomplete="off"><span id="svN"></span></div>
+    <div class="sv-chips" role="group" aria-label="Show">${SV_F.map(([f, l]) => `<button type="button" data-f="${f}" class="${f === "due" ? "due" : ""}">${l} <em></em></button>`).join("")}</div>
+    <div class="sv-view" role="group" aria-label="Arrange"><button type="button" data-v="proj" aria-pressed="${SV.view !== "month"}">By project</button><button type="button" data-v="month" aria-pressed="${SV.view === "month"}">By month</button></div></div>
+    <div id="svL"></div>
+    <div class="sv-foot"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="button" id="bkOut">Back up everything</button><label class="btn" style="cursor:pointer">Restore a backup<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><div class="msg">${esc(backupNote())}</div>${window.NIS_SYNC ? `<div class="nis-acct"><span>Syncing as <b>${esc(window.NIS_WHO()?.email || "")}</b></span><button class="btn" type="button" id="nisOut">Sign out</button></div>` : ""}</div>`);
+  svList();
   $("#bkOut").onclick = backup; if ($("#nisOut")) $("#nisOut").onclick = () => { if (window.NIS_PENDING()) { say("Some changes haven't synced yet. Connect to the internet first, then sign out."); return; } window.NIS_SIGN_OUT(); }; $("#bkIn").onchange = (e) => restore(e.target.files[0]);
-  $("#q").oninput = (e) => { const v = e.target.value.toLowerCase(); document.querySelectorAll(".invrow").forEach((x) => (x.hidden = !x.dataset.q.includes(v))); };
+  $("#q").oninput = (e) => { SV.q = e.target.value; SV.more = 1; svList(); };
   $("#dBody").onclick = (e) => {
     const d = e.target.closest("[data-del]");
     if (d) { // first tap arms it, second tap deletes
       if (!d.classList.contains("armed")) { document.querySelectorAll(".del.armed").forEach((x) => x.classList.remove("armed")); d.classList.add("armed"); const b = book[d.dataset.del]; say(b?.status === "paid" ? `${b.no} is marked paid. Tap Delete? again to remove it anyway.` : `Tap Delete? again to remove ${b?.no || "it"}.`); clearTimeout(d.t); d.t = setTimeout(() => d.classList.remove("armed"), 4000); return; }
-      const row = d.closest(".invrow"); row.classList.add("gone"); setTimeout(() => row.remove(), 380); delDoc(d.dataset.del); return;
+      const row = d.closest(".invrow"); row.classList.add("gone"); setTimeout(async () => { await delDoc(d.dataset.del); svList(); }, 380); return;
     }
+    const f = e.target.closest("[data-f]"); if (f) { SV.f = f.dataset.f; LS.set("ng.svF", SV.f); SV.more = 1; svList(); return; }
+    const v = e.target.closest("[data-v]"); if (v) { SV.view = v.dataset.v; LS.set("ng.svV", SV.view); document.querySelectorAll(".sv-view button").forEach((x) => x.setAttribute("aria-pressed", x === v)); SV.more = 1; svList(); return; }
+    const fo = e.target.closest("[data-fold]"); if (fo) { const k = fo.dataset.fold, was = fo.getAttribute("aria-expanded") === "true"; if (was) { SV.open.delete(k); SV.open.add("x:" + k); } else { SV.open.add(k); SV.open.delete("x:" + k); } svList(); return; }
+    if (e.target.closest("[data-more]")) { SV.more++; svList(); return; }
     const o = e.target.closest("[data-open]"); if (!o) return;
     if (dirty && !confirmLeave()) return;
-    doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false; closeDrawer(); render();
+    doc = JSON.parse(JSON.stringify(book[o.dataset.open])); dirty = false;
+    const kid = doc.contractId || book[doc.forDoc]?.contractId; if (kid && contracts[kid] && kid !== roadK) { roadK = kid; try { localStorage.setItem("ng.roadK", kid); } catch {} road(); } // the project strip follows the paper you opened
+    closeDrawer(); render();
   };
 };
 async function delDoc(id) {
@@ -4352,7 +4462,7 @@ async function deleteContract(k) {
 }
 
 // --- bills that went out are locked; unlock only to correct
-const isLocked = () => !!book[doc.id] && book[doc.id].status !== "draft" && doc.status !== "draft" && !doc.unlocked;
+const isLocked = () => !!book[doc.id] && book[doc.id].type === doc.type && book[doc.id].status !== "draft" && doc.status !== "draft" && !doc.unlocked;
 
 // --- money in against a bill: what's applied, what's still due, what's extra (kept as the client's advance) ---
 const receiptsFor = (id) => Object.values(book).filter((b) => b.type === "receipt" && b.forDoc === id).sort((a, b) => ((a.paidOn || a.date) + (a.savedAt || "")).localeCompare((b.paidOn || b.date) + (b.savedAt || "")));
@@ -4627,7 +4737,7 @@ $("#bWa").onclick = async () => {
   } catch (e) { pdfErr(e); }
   finally { btn.disabled = false; btn.textContent = "Send on WhatsApp"; }
 };
-{ const dr = LS.get("ng.draft", null); if (dr && dr.items) { doc = dr; dirty = true; } LS.set("ng.draft", null); }
+{ const dr = LS.get("ng.draft", null), bad = dr && ((dr.forDoc && dr.type !== "receipt") || (dr.fromDoc && book[dr.fromDoc]?.type === "receipt")); if (dr && dr.items && !bad) { doc = dr; dirty = true; } LS.set("ng.draft", null); }
 render(); fillClients(); connect();
 if (location.protocol.startsWith("http") && "serviceWorker" in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => { r.update(); document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update(); }); }).catch(() => {}); navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !dirty && !reloadOnce.done) { reloadOnce.done = true; location.reload(); } }); }
 function reloadOnce() {}
