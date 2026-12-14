@@ -3762,7 +3762,8 @@ $("#bWa").onclick = async () => {
 };
 { const dr = LS.get("ng.draft", null); if (dr && dr.items) { doc = dr; dirty = true; } LS.set("ng.draft", null); }
 render(); fillClients(); connect();
-if (location.protocol.startsWith("http") && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (location.protocol.startsWith("http") && "serviceWorker" in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => { r.update(); document.addEventListener("visibilitychange", () => { if (!document.hidden) r.update(); }); }).catch(() => {}); navigator.serviceWorker.addEventListener("controllerchange", () => { if (had && !dirty && !reloadOnce.done) { reloadOnce.done = true; location.reload(); } }); }
+function reloadOnce() {}
 window.addEventListener("beforeunload", () => { if (dirty) LS.set("ng.draft", doc); });
 }
 </script>
