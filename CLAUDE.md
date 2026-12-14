@@ -21,3 +21,6 @@ Satish's personal travel app. Live at https://director176.github.io/trip-passpor
 - Never store passport numbers, DOBs or ID numbers.
 - Multi-user: every docs row belongs to a `space` (one per person or family). RLS limits reads/writes to `my_space()`. Only the admin (director@nayashgroup.com) manages `members` (the invite list) from the Immigration desk page. Friends get `plan_cap` plan reads a month (table `plan_uses`). Never show the Passport office or Immigration desk to non-owners.
 - Ship changes on a branch + PR for Satish to approve. Do not push to `main` without his OK.
+
+## Nayash Invoice Studio (`invoices/`)
+Separate app sharing this Supabase project: live at https://director176.github.io/trip-passport/invoices/. Built from Claude's invoice studio by `build_hosted.py` (not in repo); data in table `public.nis_docs` (one shared company book), access via `public.nis_members` emails. Never commit bank account numbers, PAN or client details in code: they live only in the database. Bump `nis-vN` in `invoices/sw.js` on every release.
