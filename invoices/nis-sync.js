@@ -122,7 +122,7 @@
         sb.rpc("nis_client_seen", { t: TOKEN }).then(() => {}, () => {});
       } catch (e) { console.warn(e); status("offline"); }
     }
-    window.NIS_CLIENT = { token: TOKEN, ok: null };
+    window.NIS_CLIENT = { token: TOKEN, ok: null, tell: async (a) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc("nis_client_paid", { t: TOKEN, ...a }); if (error) throw error; return data; } };
     window.NIS_SYNC = true;
     window.claude = { use: async (n) => (n === "db" ? RO : n === "user" ? { id: async () => "nayash" } : null) };
     addEventListener("online", load);
