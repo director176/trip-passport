@@ -3460,7 +3460,7 @@ const say = (m) => { $("#msg").textContent = m; clearTimeout(say.t); say.t = set
 
 // --- storage: private to you in this artifact's database, with this browser as a fallback ---
 let db = null, me = null, dirty = false;
-const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const LS = { get(k, d) { if (window.NIS_CLIENT && /^ng\./.test(k)) return d; try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { if (window.NIS_CLIENT && /^ng\./.test(k)) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 book = LS.get("ng.book", {}); clients = LS.get("ng.clients", {}); contracts = { ...contracts, ...LS.get("ng.contracts", {}) }; co = { ...DEF_CO, ...LS.get("ng.co", {}) };
 const base = () => `data/users/${me}`;
 async function connect() {
@@ -3574,8 +3574,7 @@ function sealImg() {
 }
 function signMarks(d) {
   const sg = co.sign; if (!sg?.img || d.unsigned) return "";
-  const at = d.signedAt ? new Date(d.signedAt) : null;
-  return `${sg.seal !== false ? `<img class="seal" src="${sealImg()}" alt="Company seal">` : ""}<img class="ink" src="${sg.img}" alt="Signature">${at ? `<span class="when">Signed ${at.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}, ${at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>` : ""}`;
+  return `${sg.seal !== false ? `<img class="seal" src="${sealImg()}" alt="Company seal">` : ""}<img class="ink" src="${sg.img}" alt="Signature">`;
 }
 function trimInk(src) { // crop to the ink, keep it transparent, cap the size so it syncs fast
   const w = src.width, h = src.height, px = src.getContext("2d").getImageData(0, 0, w, h).data;
@@ -3692,6 +3691,7 @@ if (window.NIS_CLIENT) window.NIS_CLIENT.onload = () => portal();
 async function clientLink(k) {
   openDrawer("Client link", `<div class="cl-pass"><img src="${pic("point")}" alt=""><div><div class="k">Billing passbook</div><b>${esc(k.title)}</b><span>${esc(k.client.name || "Client")}</span></div></div>
     <div class="sub">${esc(k.client.name || "Your client")} can open this link on any phone, with no login, to see the stages, what's paid and what's due, and download their invoices. They only see documents marked <b>Sent</b> or <b>Paid</b>; drafts stay hidden. They can't change anything.</div>
+    ${(() => { const dr = Object.values(book).filter((b) => b.contractId === k.id && b.status !== "sent" && b.status !== "paid"); return dr.length ? `<div class="cl-warn"><b>${dr.length} not visible to the client yet:</b> ${dr.map((b) => esc(b.no)).join(", ")} ${dr.length === 1 ? "is a draft" : "are drafts"}. Open ${dr.length === 1 ? "it" : "each"} and tap <b>Sent</b> to show ${dr.length === 1 ? "it" : "them"} on the link.</div>` : ""; })()}
     <div id="clBody" class="msg">Checking…</div>`);
   const body = $("#clBody");
   const show = (l) => {
@@ -3831,6 +3831,7 @@ body.client{background:var(--bg)}
 .road .pick .cl{border-color:#c9252c!important}
 .cl-pass{display:flex;gap:12px;align-items:center;background:var(--char);color:#fff;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 -3px 0 var(--red)}
 .cl-pass img{height:64px}.cl-pass .k{font-size:9.5px;letter-spacing:2px;text-transform:uppercase;color:#e8b4b6;font-weight:700}.cl-pass b{display:block;font-weight:400;font-size:17px}.cl-pass span{font-size:12px;color:#a99d92}
+.cl-warn{border:1px dashed #b07a12;background:color-mix(in srgb,#e0a42b 12%,transparent);padding:10px 12px;font-size:13px;margin:10px 0}
 .cl-url{display:flex;gap:8px}.cl-url .inp{flex:1;font-size:12.5px}
 </style>
 </body>
