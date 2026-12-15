@@ -162,7 +162,7 @@ select.f{appearance:none;cursor:pointer}
 .foot .say{background:#f7f2ed;padding:10px 12px;font-size:12px;max-width:230px;margin-bottom:22px;position:relative;border-left:2px solid #c9252c}
 .sign{text-align:right;font-size:11.5px;color:#5d544e;min-width:200px}
 .sign .ln{border-top:1px solid #231f20;margin-top:52px;padding-top:6px;font-weight:600;color:#231f20}
-.sign .cg{margin-top:6px;font-size:9px;letter-spacing:.2px;color:#8a817a;font-style:italic;max-width:240px;margin-left:auto;line-height:1.35}
+.cgl{text-align:right;font-size:9px;letter-spacing:.2px;color:#8a817a;font-style:italic;margin-top:8px}
 .sign{position:relative}
 .sign .ink{position:absolute;right:6px;bottom:30px;height:62px;max-width:210px;object-fit:contain;object-position:right bottom;z-index:1}
 .sign .seal{position:absolute;right:150px;bottom:14px;width:92px;height:92px;transform:rotate(-11deg);opacity:.82;mix-blend-mode:multiply}
@@ -188,6 +188,8 @@ select.f{appearance:none;cursor:pointer}
 @keyframes thud{from{transform:rotate(-9deg) scale(2.2);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 .pdf .f{border:0!important;background:none!important}
 .pdf .items td.n{white-space:nowrap}
+.paper.pdf .meta{margin-top:18px}.paper.pdf .items{margin-top:16px}.paper.pdf .items td{padding-top:8px;padding-bottom:8px}
+.paper.pdf .low{margin-top:16px;gap:22px}.paper.pdf .foot{margin-top:14px}.paper.pdf .nayo img{max-height:96px;width:auto}.paper.pdf .terms{margin-top:10px}
 </style>
 <section id="portal" hidden></section>
 <div id="pview" hidden><div class="pv-bar"><button class="btn" type="button" id="pvClose">← Back</button><button class="btn red" type="button" id="pvPdf">Download PDF</button></div><article class="paper" id="pvPaper"></article></div>
@@ -3490,8 +3492,9 @@ function sheet(d, edit) {
   <div class="foot">
     ${d.status === "paid" ? `<div class="stamp">PAID<small>${esc(fmtD(d.paidOn))}${d.paidRef ? " · " + esc(d.paidRef) : ""}</small></div>` : ""}
     <div class="nayo"><img src="${IMG[T.pose]}" alt="NAYO" crossorigin="anonymous"><div class="say">${esc(T.say)}</div></div>
-    <div class="sign">${gstCols ? "Reverse charge: No<br>" : ""}${signMarks(d)}<div class="ln">For Nayash Group<br><span style="font-weight:400;color:#5d544e">${d.unsigned || !co.sign?.img ? "Authorised signatory" : esc([co.sign.name, co.sign.role].filter(Boolean).join(", ") || "Authorised signatory")}</span></div><div class="cg">${cgNote(d)}</div></div>
+    <div class="sign">${gstCols ? "Reverse charge: No<br>" : ""}${signMarks(d)}<div class="ln">For Nayash Group<br><span style="font-weight:400;color:#5d544e">${d.unsigned || !co.sign?.img ? "Authorised signatory" : esc([co.sign.name, co.sign.role].filter(Boolean).join(", ") || "Authorised signatory")}</span></div></div>
   </div>
+  <div class="cgl">${cgNote(d)}</div>
   <div class="strip"><span><b>WHERE SMILES BEGIN</b> · Architecture · Interiors · Development</span><span>${esc(co.phone)}</span></div>`;
 }
 function totRows(d, c, edit) {
@@ -5342,7 +5345,7 @@ async function a4Pdf(html) {
     await new Promise((r) => fr.contentWindow.requestAnimationFrame(() => fr.contentWindow.requestAnimationFrame(r)));
     const root = d.body.firstElementChild, PH = 794 * 841.89 / 595.28, TOP = 40, BOT = 28;
     const top = (el) => el.getBoundingClientRect().top - root.getBoundingClientRect().top;
-    const fit = root.scrollHeight <= PH * 1.12; // a touch too long: shrink onto one page rather than spill a sliver
+    const fit = root.scrollHeight <= PH * 1.24; // a touch too long: shrink onto one page rather than spill a sliver
     for (let k = 1; k < 30 && !fit; k++) {
       const edge = k * PH - BOT; if (root.scrollHeight <= edge + BOT) break;
       let hit = null; // the largest block (under ~40% of a page) that crosses the edge
