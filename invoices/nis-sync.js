@@ -5,6 +5,11 @@
 (function () {
   const CFG = window.NIS_CFG || {};
   const K = { cache: "nis-cache-v1", pend: "nis-pending-v1", who: "nis-who-v1" };
+  // The app moved to billing.nayash.in. The old github.io address forwards there (links, client links and site passes included),
+  // but only once nothing saved on this device is still waiting to sync, so no entry is left behind.
+  const FWD = /\.github\.io$/.test(location.hostname) ? "https://billing.nayash.in/" : "";
+  const fwdNow = () => { let n = 0; try { n = Object.keys(JSON.parse(localStorage.getItem(K.pend) || "{}")).length; } catch {} if (FWD && !n) { location.replace(FWD + location.search + location.hash); return true; } return false; };
+  if (fwdNow()) { window.claude = { use: () => new Promise(() => {}) }; return; }
   const rd = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   let sb = null;
@@ -46,7 +51,7 @@
         if (error) { status("offline"); console.warn(error); return; }
         if (pending[path] === data) { delete pending[path]; savePend(); }
       }
-      status("live");
+      status("live"); fwdNow();
     })().finally(() => { flushing = null; });
     return flushing;
   }
