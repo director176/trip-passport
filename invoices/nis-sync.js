@@ -102,6 +102,17 @@
   addEventListener("offline", () => status("offline"));
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sync(); });
 
+  /* ---------- site pass: site staff log expenses, no sign-in, can't read the books ---------- */
+  const STOK = new URLSearchParams(location.search).get("s");
+  if (STOK) {
+    const call = async (fn, args) => { if (!sb || navigator.onLine === false) throw new Error("offline"); const { data, error } = await sb.rpc(fn, { t: STOK, ...args }); if (error) throw error; return data; };
+    window.NIS_SITE = { token: STOK, book: () => call("nis_site_book", {}), add: (a) => call("nis_site_add", a) };
+    window.NIS_SYNC = true;
+    const EMPTY = { doc: (p) => ({ id: segs(p).pop(), get: async () => ({ exists: false, data: () => undefined }), set: async () => {}, delete: async () => {}, onSnapshot: () => () => {} }), collection: (c) => ({ doc: (id) => EMPTY.doc(c + "/" + id), get: async () => ({ docs: [], size: 0, empty: true }), onSnapshot: () => () => {}, add: async () => {} }) };
+    window.claude = { use: async (n) => (n === "db" ? EMPTY : n === "user" ? { id: async () => "nayash" } : null) };
+    return;
+  }
+
   /* ---------- client view: a private link, read-only, no sign-in ---------- */
   const TOKEN = new URLSearchParams(location.search).get("c");
   if (TOKEN) {
@@ -192,5 +203,14 @@
     off: async (token) => { const { error } = await sb.from("nis_client_links").update({ active: false }).eq("token", token); if (error) throw error; },
     url: (token) => location.origin + location.pathname + "?c=" + token,
   };
+  const tok = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_"); };
+  window.NIS_SITES = {
+    list: async () => { const { data, error } = await sb.from("nis_site_links").select("token,name,phone,contract_ids,active,created_at,last_used_at").eq("active", true).order("created_at"); if (error) throw error; return data; },
+    make: async (name, phone, ids) => { const token = tok(); const { error } = await sb.from("nis_site_links").insert({ token, name, phone, contract_ids: ids }); if (error) throw error; return token; },
+    off: async (token) => { const { error } = await sb.from("nis_site_links").update({ active: false }).eq("token", token); if (error) throw error; },
+    url: (token) => location.origin + location.pathname + "?s=" + token,
+  };
+  const photoMemo = {};
+  window.NIS_PHOTO = async (id) => { if (!id) return null; if (photoMemo[id]) return photoMemo[id]; const { data, error } = await sb.from("nis_photos").select("data").eq("id", id).maybeSingle(); if (error) throw error; return (photoMemo[id] = data?.data || null); };
   window.claude = { use: async (n) => { if (n === "db") { await ready; return DB; } if (n === "user") { await ready; return USER; } return null; } };
 })();

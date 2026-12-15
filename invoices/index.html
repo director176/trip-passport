@@ -263,7 +263,7 @@ select.f{appearance:none;cursor:pointer}
     <div class="card">
       <h3>This financial year</h3>
       <div class="fy"><div><b id="fyBilled">₹0</b><span>Billed</span></div><div><b id="fyPaid">₹0</b><span>Received</span></div><div><b id="fyDue">₹0</b><span>Due</span></div></div>
-      <button class="btn" id="bGst" type="button" style="margin-top:10px;width:100%;justify-content:center">GST export for your CA</button>
+      <button class="btn" id="bCa" type="button" style="margin-top:10px;width:100%;justify-content:center">Monthly pack for your CA</button><button class="btn" id="bGst" type="button" style="margin-top:6px;width:100%;justify-content:center">GST export only</button>
     </div>
     <div class="card">
       <h3>Your details</h3>
@@ -295,6 +295,90 @@ select.f{appearance:none;cursor:pointer}
 .del.armed{width:92px;background:var(--red);border-color:var(--red);color:#fff}.del.armed svg{display:none}.del.armed span{display:block}
 .pill{align-self:start;font-size:9.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;padding:2px 7px;border:1px solid currentColor;justify-self:end}
 .pill.paid{color:#1f8f4e}.pill.sent{color:#c27a12}.pill.draft{color:var(--sub)}
+/* ===== CA pack ===== */
+.ca-tk{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--char);color:#fff;padding:16px 16px 16px 20px;box-shadow:inset 0 -4px 0 #e3b97a;overflow:hidden}
+.ca-tk::after{content:"";position:absolute;right:96px;top:-10px;bottom:-10px;border-left:2px dashed #ffffff22}
+.ca-l span{font-size:9.5px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase;color:#e3b97a}.ca-l b{display:block;font-size:26px;font-weight:300;letter-spacing:-.5px;margin:2px 0}.ca-l em{font-style:normal;font-size:12px;color:#cbbfb3}.ca-tk img{height:82px;margin:-12px 0 -20px}
+.ca-m{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.ca-m button{border:1px solid var(--line);background:var(--chip);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;padding:9px 2px;display:grid;gap:2px;justify-items:center}.ca-m i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--sub)}
+.ca-m button.done i{color:#1f8f4e}.ca-m button[aria-pressed="true"]{background:var(--char);border-color:var(--char);color:#fff;box-shadow:inset 0 -3px var(--red)}.ca-m button[aria-pressed="true"] i{color:#e3b97a}
+.ca-in{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}.ca-in div{background:var(--chip);padding:10px;display:grid}.ca-in b{font-size:20px;font-weight:300}.ca-in span{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--sub)}
+/* ===== purchase orders ===== */
+.po-r{width:100%;text-align:left;display:grid;gap:4px;border:1px solid var(--line);background:var(--chip);padding:12px 14px;font:inherit;color:var(--ink);border-left:4px solid #8fb3ff}
+.po-r.draft{border-left-color:var(--line);border-left-style:dashed}.po-r.part{border-left-color:#e0a42b}.po-r.closed{border-left-color:#1f8f4e;opacity:.8}.po-r.cancelled{opacity:.55}.po-r.over{border-left-color:var(--red)}
+.po-h{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--sub);letter-spacing:.3px}.po-s{font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;border:1.5px solid currentColor;padding:2px 6px;transform:rotate(-3deg)}
+.po-r.closed .po-s{color:#1f8f4e}.po-r.part .po-s{color:#b5800f}.po-r.open .po-s{color:#4a6fc4}
+.po-r b{font-size:16px}.po-p{font-size:12px;color:var(--sub)}
+.po-bar{height:5px;background:var(--line);overflow:hidden}.po-bar i{display:block;height:100%;background:var(--char)}.po-r.over .po-bar i{background:var(--red)}
+.po-n{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub)}.po-n strong{color:var(--red);font-size:11px;letter-spacing:.6px;text-transform:uppercase}
+.po-pick{background:color-mix(in srgb,#8fb3ff 10%,transparent);border:1px dashed #8fb3ff;padding:8px 10px;margin-bottom:8px}
+.po-live{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-top:2px solid var(--ink);padding-top:8px;margin:8px 0}.po-live span{font-size:12px;color:var(--sub)}.po-live b{font-size:20px;font-weight:600}
+.po-prev{overflow:hidden;border:1px solid var(--line);background:#fff;margin-bottom:10px}.po-prev .po-paper{width:794px;zoom:var(--z,.5)}
+.po-paper{width:794px;padding:46px;background:#fff;color:#1d1a18;font-family:Montserrat,system-ui,sans-serif;font-size:12px;box-sizing:border-box}
+.po-paper header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1d1a18;padding-bottom:16px}.po-paper header img{height:58px}
+.po-paper header div{text-align:right}.po-paper h1{margin:0;font-size:30px;font-weight:300;letter-spacing:-.5px}.po-paper header b{display:block;font-size:14px;color:#c9252c;letter-spacing:.6px}.po-paper header span{color:#6b625b}
+.po-2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin:20px 0}.po-2 i,.po-f i{display:block;font-style:normal;font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#c9252c;margin-bottom:4px}.po-2 b{display:block;font-size:13.5px}.po-2 span{display:block;color:#5d544e;line-height:1.5}
+.po-paper table{width:100%;border-collapse:collapse}.po-paper th{text-align:left;font-size:9.5px;letter-spacing:1.4px;text-transform:uppercase;background:#1d1a18;color:#fff;padding:8px}.po-paper td{padding:9px 8px;border-bottom:1px solid #e6dfd8}.po-paper td:nth-child(n+3),.po-paper th:nth-child(n+3){text-align:right}
+.po-t{margin:14px 0 0 auto;width:300px}.po-t div{display:flex;justify-content:space-between;padding:5px 0}.po-t .g{border-top:2px solid #1d1a18;margin-top:4px;padding-top:8px;font-size:15px}.po-t .g b{color:#c9252c}
+.po-f{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:30px;align-items:end}.po-f p{margin:0;color:#5d544e;line-height:1.6}
+.po-sg{position:relative;text-align:right;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end}.po-sg .seal{position:absolute;right:110px;bottom:20px;width:96px;opacity:.9}.po-sg .ink{max-height:60px;max-width:180px}.po-sg span{border-top:1px solid #1d1a18;padding-top:6px;font-weight:600}
+/* ===== site pass (supervisor's phone) ===== */
+body.site #portal{display:none!important}
+#sitepass{min-height:100vh;background:var(--bg)}
+.sp{max-width:560px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.sp-pass{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--char);color:#fff;padding:16px 14px 16px 22px;margin-top:env(safe-area-inset-top);overflow:hidden;box-shadow:inset 0 -4px 0 var(--red)}
+.sp-pass::before{content:"";position:absolute;right:86px;top:0;bottom:0;border-left:2px dashed #ffffff26}
+.sp-hole{position:absolute;left:-9px;top:50%;width:18px;height:18px;border-radius:50%;background:var(--bg);transform:translateY(-50%)}
+.sp-pass span{font-size:9.5px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase;color:#e3b97a}.sp-pass b{display:block;font-size:22px;font-weight:300;letter-spacing:-.4px;margin:2px 0}.sp-pass em{font-style:normal;font-size:12px;color:#cbbfb3}.sp-pass em .q{font-style:normal;color:#ffcf6e}
+.sp-pass img{height:74px;margin:-10px 0 -18px}
+.sp-card{background:var(--chip);border:1px solid var(--line);padding:16px;display:grid;gap:12px}
+.sp-card h2{margin:0;font-size:12px;font-weight:800;letter-spacing:2.4px;text-transform:uppercase}
+.sp-l{font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--sub);margin-bottom:-4px}
+.sp-pj{display:flex;gap:6px;flex-wrap:wrap}.sp-pj button{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:600;padding:10px 12px}.sp-pj button[aria-pressed="true"]{background:var(--char);color:#fff;border-color:var(--char);box-shadow:inset 0 -3px var(--red)}
+.sp-one{display:flex;gap:10px;align-items:baseline;font-size:14px}.sp-one span{font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--sub)}
+.sp-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sp-cats button{border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:12px 6px 10px;display:grid;justify-items:center;gap:6px;min-height:76px}
+.sp-cats svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sp-cats button[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff;transform:scale(1.02)}
+.sp-amt{display:grid;gap:4px}.sp-amt>span{font-size:10px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase;color:var(--sub)}
+.sp-amt div{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:4px}.sp-amt i{font-style:normal;font-size:30px;font-weight:300;color:var(--sub)}
+.sp-amt input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:40px;font-weight:300;letter-spacing:-1px;color:var(--ink);padding:0;outline:none}
+.sp-mode{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line)}.sp-mode button{border:0;background:transparent;font:inherit;font-size:13px;font-weight:700;padding:11px;color:var(--sub)}.sp-mode button[aria-pressed="true"]{background:var(--char);color:#fff}
+.sp-2{display:grid;grid-template-columns:1.3fr 1fr;gap:8px}
+.sp-2 label,.sp-2 input::placeholder,.sp-n input::placeholder{color:var(--sub);opacity:.6;font-weight:400}
+.sp-n{display:grid;gap:4px;font-size:10px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:var(--sub)}
+.sp-2 input,.sp-n input{font:inherit;font-weight:500;font-size:15px;letter-spacing:0;text-transform:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:11px 10px;min-width:0;width:100%}
+.sp-ph{display:grid;justify-items:center;gap:4px;border:2px dashed var(--line);padding:18px 12px;text-align:center;cursor:pointer;color:var(--sub);font-size:12px}
+.sp-ph svg{width:34px;height:34px;fill:none;stroke:var(--red);stroke-width:1.6;stroke-linejoin:round}.sp-ph b{color:var(--ink);font-size:14px}
+.sp-ph.has{border-style:solid;border-color:#1f8f4e;padding:8px}.sp-ph.has img{max-height:180px;max-width:100%;object-fit:contain}.sp-ph.has span{color:#1f8f4e;font-weight:600}
+.sp-m{min-height:1em;color:var(--red);font-size:13px}
+.sp-go{border:0;background:var(--red);color:#fff;font:inherit;font-size:16px;font-weight:700;padding:16px;letter-spacing:.3px}.sp-go:disabled{opacity:.6}
+.sp-warn{margin:0;padding:10px;border-left:3px solid #e0a42b;background:color-mix(in srgb,#e0a42b 10%,transparent);font-size:13px}
+.sp-list{display:grid;gap:6px}.sp-list h3{margin:0 0 4px;font-size:11px;font-weight:800;letter-spacing:2.2px;text-transform:uppercase}
+.sp-t{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);background:var(--chip);padding:10px 12px;border-left:4px solid var(--line)}
+.sp-t.ok{border-left-color:#1f8f4e}.sp-t.no{border-left-color:var(--red)}.sp-t.w,.sp-t.q{border-left-color:#e0a42b}
+.sp-t b{display:block;font-size:15px}.sp-t span{font-size:12px;color:var(--sub)}.sp-t em{display:block;font-style:normal;font-size:12px}.sp-t em.no{color:var(--red)}
+.sp-s{flex:0 0 auto;font-size:9.5px!important;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;border:1.5px solid currentColor;padding:3px 7px;transform:rotate(-3deg)}
+.sp-s.ok{color:#1f8f4e!important}.sp-s.no{color:var(--red)!important}.sp-s.w{color:#b5800f!important}
+.sp-none,.sp-foot{margin:0;font-size:12.5px;color:var(--sub)}.sp-foot{text-align:center;font-size:11px}
+.sp-empty{max-width:420px;margin:0 auto;padding:80px 20px;text-align:center}.sp-empty img{height:140px}.sp-empty h1{font-size:20px;font-weight:600}.sp-empty p{color:var(--sub)}
+.sp-stamp{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:#000a;animation:pzin .2s ease}
+.sp-stamp div{display:grid;justify-items:center;gap:2px;padding:16px 26px;border:4px double #3ccf7f;color:#3ccf7f;background:#0b0b0c;transform:rotate(-7deg);animation:mst .45s cubic-bezier(.2,1.7,.4,1)}
+.sp-stamp span{font-size:12px;font-weight:800;letter-spacing:6px;text-transform:uppercase}.sp-stamp b{font-size:32px;font-weight:300;color:#fff}.sp-stamp em{font-style:normal;font-size:12px;color:#a59d94}
+/* team: site expenses */
+.se-tk{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:1.5px dashed #b5800f;background:color-mix(in srgb,#e0a42b 9%,var(--chip));padding:8px 14px 8px 8px;margin-bottom:12px;font:inherit;color:var(--ink)}
+.se-tk img{height:56px}.se-tk i{display:block;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:#b5800f}.se-tk b{font-size:14.5px}.se-tk em{font-style:normal;font-weight:700;color:#b5800f;font-size:13px}
+.se-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);flex:0 0 auto;min-height:40px}.se-why-pick[hidden]{display:none!important}.se-tabs button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;padding:10px 6px;min-height:40px}.se-tabs button[aria-pressed="true"]{background:var(--chip);color:var(--ink);box-shadow:inset 0 -2px var(--red)}.se-tabs em{font-style:normal;background:var(--red);color:#fff;border-radius:99px;padding:1px 6px;font-size:10px;margin-left:4px}
+.se{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;border:1px solid var(--line);background:var(--chip);padding:10px;border-left:4px solid #e0a42b}
+.se.ok{border-left-color:#1f8f4e}.se.no{border-left-color:var(--red);opacity:.85}
+.se-ph{width:72px;height:88px;border:1px solid var(--line);background:repeating-linear-gradient(135deg,var(--bg) 0 6px,var(--chip) 6px 12px);display:grid;place-items:end center;padding:6px;font:inherit;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.se-ph:not(.none){background:linear-gradient(180deg,transparent 40%,#0008),repeating-linear-gradient(135deg,#d9cfc4 0 6px,#cfc4b8 6px 12px);color:#fff}.se-ph.none{color:var(--sub);cursor:default}
+.se-k{font-size:10px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--sub)}.se-b b{display:block;font-size:19px;font-weight:600;margin:2px 0}.se-b em{display:block;font-style:normal;font-size:12px;color:var(--sub)}.se-b p{margin:6px 0 0;font-size:13px}.se-why{color:var(--red)}
+.se-a{grid-column:1/-1;display:flex;gap:8px}.se-a .btn{flex:1;justify-content:center}
+.se-why-pick{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}.se-why-pick button{border:1px solid var(--red);background:transparent;color:var(--red);font:inherit;font-size:12px;font-weight:600;padding:7px 10px}
+.se-passes{border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:8px}.se-passes header{display:flex;justify-content:space-between;align-items:center}.se-passes header b{font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.se-p{display:grid;gap:8px;border:1px solid var(--line);padding:10px;background:var(--chip)}.se-p b{display:block}.se-p span,.se-p em{display:block;font-size:12px;color:var(--sub);font-style:normal}.se-pa{display:flex;gap:6px;flex-wrap:wrap}
+.np-k{display:grid;gap:4px}
+.ph-view{position:fixed;inset:0;z-index:95;background:#000e;display:grid;place-items:center;padding:20px}.ph-view button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border:1px solid #fff5;background:transparent;color:#fff;font-size:24px}.ph-in{color:#fff}.ph-in img{max-width:100%;max-height:85vh;display:block}
 /* ===== PULSE ===== */
 .pulse-b{margin-left:10px;display:inline-flex;align-items:center;gap:7px;border:1px solid #1a1a1d;background:#0e0e10;color:#e3b97a;font:inherit;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;padding:7px 12px 7px 10px}
 .pulse-b i{width:8px;height:8px;border-radius:50%;background:#3ccf7f;box-shadow:0 0 0 0 #3ccf7f88;animation:pzb 2s infinite}
@@ -3436,6 +3520,7 @@ function qrSvg(text) {
 // --- render and live update ---
 const paper = $("#paper");
 function render() {
+  if (window.NIS_SITE) return sitePass();
   if (window.NIS_CLIENT) return portal();
   if (!book[doc.id] && (doc.autoNo || !doc.no)) { doc.no = nextNo(doc.type); doc.autoNo = true; }
   road();
@@ -3685,6 +3770,7 @@ async function saveContract(c) {
 let waText = () => "";
 // --- side panel ---
 function side() {
+  if (window.NIS_SITE) return sitePass();
   if (window.NIS_CLIENT) return portal();
   const c = calc(doc);
   $("#sTotal").textContent = money(c.total);
@@ -3772,7 +3858,9 @@ async function connect() {
       const fresh = {}; s.docs.forEach((x) => { const v = x.data(); if (v?.kind === "doc") fresh[x.id] = JSON.parse(JSON.stringify(v.doc)); });
       if (!s.metadata?.fromCache || Object.keys(fresh).length) { book = s.metadata?.fromCache ? { ...book, ...fresh } : fresh; LS.set("ng.book", book); side(); road(); }
     }, () => clearTimeout(timer));
+    if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/expenses").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); expenses = f; duesBanner(); });
     if (window.NIS_SYNC && !window.NIS_CLIENT) db.collection(base() + "/lists/claims").onSnapshot((s) => { const f = {}; s.docs.forEach((x) => (f[x.id] = JSON.parse(JSON.stringify(x.data())))); claims = f; duesBanner(); });
+    db.collection(base() + "/lists/pos").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pos = s.metadata?.fromCache ? { ...pos, ...fresh } : fresh; LS.set("ng.pos", pos); duesBanner(); } });
     db.collection(base() + "/lists/payables").onSnapshot((s) => { const fresh = {}; s.docs.forEach((x) => (fresh[x.id] = JSON.parse(JSON.stringify(x.data())))); if (!s.metadata?.fromCache || Object.keys(fresh).length) { pay = s.metadata?.fromCache ? { ...pay, ...fresh } : fresh; LS.set("ng.pay", pay); duesBanner(); road(); } });
     db.collection(base() + "/lists/clients").onSnapshot((s) => { s.docs.forEach((x) => (clients[x.id] = x.data())); LS.set("ng.clients", clients); fillClients(); });
     db.collection(base() + "/lists/contracts").onSnapshot((s) => { s.docs.forEach((x) => { const v = x.data(); if (v?.deleted) { delete contracts[x.id]; LS.set("ng.gone", [...new Set([...LS.get("ng.gone", []), x.id])]); } else contracts[x.id] = JSON.parse(JSON.stringify(v)); }); purgeGone(); LS.set("ng.contracts", contracts); road(); });
@@ -3829,6 +3917,240 @@ function openDrawer(title, html) { $("#dTitle").textContent = title; $("#dBody")
 function closeDrawer() { drawer.classList.remove("on"); }
 drawer.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeDrawer(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+// ======================= PURCHASE ORDERS: agree the price before buying, then check the bill against it =======================
+let pos = LS.get("ng.pos", {});
+const poLines = (po) => (po.items || []).map((it) => ({ ...it, amt: r2(num(it.q) * num(it.r)) }));
+const poTotal = (po) => { const sub = r2(poLines(po).reduce((a, l) => a + l.amt, 0)), gst = r2(sub * num(po.g ?? 18) / 100); return { sub, gst, total: r2(sub + gst) }; };
+const poBills = (po) => vBills().filter((v) => v.poId === po.id);
+const poBilled = (po) => r2(poBills(po).reduce((a, v) => a + num(v.amount), 0));
+const poState = (po) => po.status === "cancelled" ? "cancelled" : po.status === "draft" ? "draft" : po.closed || poBilled(po) >= poTotal(po).total * 0.99 ? "closed" : poBills(po).length ? "part" : "open";
+const PO_WORD = { draft: "Draft", open: "Issued", part: "Part billed", closed: "Closed", cancelled: "Cancelled" };
+function poNext() { const fy = fyOf(todayStr()), n = Object.values(pos).map((p) => p.no || "").filter((x) => x.includes("/" + fy + "/")).map((x) => +x.split("/").pop() || 0); return `NG/PO/${fy}/${String(Math.max(0, ...n) + 1).padStart(3, "0")}`; }
+async function savePO(po) { pos[po.id] = po; LS.set("ng.pos", pos); if (db) try { await db.collection(base() + "/lists/pos").doc(po.id).set(po); } catch { say("Saved on this device. It will sync when you're back online."); } duesBanner(); }
+function poCheck(v, po) { // what in this bill goes past the PO
+  if (!po) return [];
+  const out = [], g = num(po.g ?? 18), byK = {}; poLines(po).forEach((l) => (byK[itemKey(l.n)] = l));
+  const prior = poBills(po).filter((x) => x.id !== v.id), used = {}; prior.forEach((x) => (x.items || []).forEach((it) => { const k = itemKey(it.n); used[k] = (used[k] || 0) + num(it.q); }));
+  (v.items || []).forEach((it) => { const l = byK[itemKey(it.n)]; if (!l) { out.push(`${it.n} isn't on the PO`); return; }
+    const r = num(it.r), pr = num(l.r), withG = pr * (1 + g / 100);
+    if (r > pr * 1.01 && Math.abs(r - withG) > withG * 0.01) out.push(`${it.n} at ₹${r.toLocaleString("en-IN")} against ₹${pr.toLocaleString("en-IN")} on the PO`);
+    const q = (used[itemKey(it.n)] || 0) + num(it.q); if (num(l.q) && q > num(l.q) * 1.001) out.push(`${it.n}: ${q} ${it.u || l.u || ""} billed against ${l.q} ordered`); });
+  const T = poTotal(po).total, tot = r2(prior.reduce((a, x) => a + num(x.amount), 0) + num(v.amount));
+  if (tot > T * 1.01) out.push(`${money(r2(tot - T))} more than the PO's ${money(T)}`);
+  return out;
+}
+function poPaper(po) {
+  const T = poTotal(po), k = contracts[po.contractId];
+  return `<div class="po-paper"><header><img src="${window.IMG?.logo || "img/" + "logo.png"}" alt="Nayash Group"><div><h1>Purchase Order</h1><b>${esc(po.no)}</b><span>${fmtD(po.date)}</span></div></header>
+    <div class="po-2"><div><i>From</i><b>${esc(co.name)}</b><span>${esc(co.addr)}</span>${co.gstin ? `<span>GSTIN ${esc(co.gstin)}</span>` : ""}<span>${esc(co.phone)}${co.email ? " · " + esc(co.email) : ""}</span></div>
+      <div><i>To</i><b>${esc(po.vendor.name)}</b>${po.vendor.gstin ? `<span>GSTIN ${esc(po.vendor.gstin)}</span>` : ""}${po.vendor.phone ? `<span>${esc(po.vendor.phone)}</span>` : ""}</div>
+      <div><i>Deliver to</i><b>${esc(k?.title || "Nayash Group office")}</b>${po.site ? `<span>${esc(po.site)}</span>` : ""}${po.need ? `<span>By ${fmtD(po.need)}</span>` : ""}</div></div>
+    <table><thead><tr><th>#</th><th>Item</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${poLines(po).map((l, i) => `<tr><td>${i + 1}</td><td>${esc(l.n)}</td><td>${esc(l.q)}</td><td>${esc(l.u || "")}</td><td>${inr(num(l.r), 2)}</td><td>${inr(l.amt, 2)}</td></tr>`).join("")}</tbody></table>
+    <div class="po-t"><div><span>Total before GST</span><b>${inr(T.sub, 2)}</b></div><div><span>GST ${num(po.g ?? 18)}%</span><b>${inr(T.gst, 2)}</b></div><div class="g"><span>PO value</span><b>${inr(T.total, 2)}</b></div></div>
+    <div class="po-f"><div><i>Terms</i><p>${esc(po.terms || "").replace(/\n/g, "<br>")}</p></div><div class="po-sg">${signMarks({})}<span>For ${esc(co.name)}<br>Authorised signatory</span></div></div></div>`;
+}
+async function poPdf(po) {
+  const host = document.createElement("div"); host.style.cssText = "position:fixed;left:-10000px;top:0;width:794px"; host.innerHTML = poPaper(po); document.body.appendChild(host);
+  await Promise.all([...host.querySelectorAll("img")].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))); await document.fonts.ready;
+  const cv = await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: "#ffffff", useCORS: true }); host.remove();
+  const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: "pt", format: "a4" }), W = 595.28, H = 841.89, h = cv.height * W / cv.width;
+  for (let y = 0, pg = 0; y < h; y += H, pg++) { if (pg) pdf.addPage(); pdf.addImage(cv, "JPEG", 0, -y, W, h, undefined, "FAST"); }
+  return { name: `Purchase Order ${po.no} ${po.vendor.name}`.replace(/[\/\\:*?"<>|]+/g, "-") + ".pdf", blob: pdf.output("blob") };
+}
+async function shareFile(f, text, type) { // phones: straight into WhatsApp / mail with the file attached; otherwise download it
+  const file = new File([f.blob], f.name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); return "shared"; } catch (e) { if (e?.name === "AbortError") return "cancelled"; } }
+  return (await giveFile(f.name, f.blob)) ? "saved" : "";
+}
+function openPOs(show = "open") {
+  const L = Object.values(pos).sort((a, b) => String(b.date + b.no).localeCompare(a.date + a.no)), overOpen = (p) => poBills(p).some((v) => (v.poOver || []).length && paidOf(v) < num(v.amount) - 0.009), live = L.filter((p) => ["open", "part", "draft"].includes(poState(p)) || overOpen(p)), shown = show === "all" ? L : live;
+  const val = live.filter((p) => poState(p) !== "draft").reduce((a, p) => a + Math.max(0, poTotal(p).total - poBilled(p)), 0);
+  openDrawer("Purchase orders", `<div class="dz-hd"><img src="${nayoPic("blueprint")}" alt=""><div><span>Ordered, not yet billed</span><b>${money(r2(val))}</b><em>Agree the rate before you buy. Every vendor bill linked to a PO is checked against it.</em></div><div class="dz-btns"><button class="btn red" type="button" id="poAdd">+ New PO</button><button class="btn" type="button" id="poBack">Vendor bills</button></div></div>
+    ${shown.length ? shown.map((p) => { const T = poTotal(p).total, b = poBilled(p), st = poState(p), over = poBills(p).some((v) => (v.poOver || []).length);
+      return `<button type="button" class="po-r ${st}${over ? " over" : ""}" data-po="${esc(p.id)}"><div class="po-h"><span>${esc(p.no)} · ${fmtD(p.date)}</span><em class="po-s">${over && st === "closed" ? "Over PO" : PO_WORD[st]}</em></div><b>${esc(p.vendor.name)}</b><span class="po-p">${esc(projName(p.contractId))} · ${poLines(p).length} item${poLines(p).length === 1 ? "" : "s"}${p.need ? ` · by ${fmtD(p.need)}` : ""}</span>
+        <div class="po-bar"><i style="width:${Math.min(100, T ? b / T * 100 : 0).toFixed(1)}%"></i></div><div class="po-n"><span>${lakh(b)} billed of ${lakh(T)}</span>${over ? `<strong>Bill over PO</strong>` : ""}</div></button>`; }).join("")
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>No open purchase orders. Make one before you order material, and send it to the vendor on WhatsApp.</div></div>`}
+    ${L.length > live.length ? `<button type="button" class="btn" id="poAll" style="width:100%;justify-content:center">${show === "all" ? "Show open only" : `Show all (${L.length})`}</button>` : ""}`);
+  $("#poAdd").onclick = () => poForm(); $("#poBack").onclick = () => openPay(); if ($("#poAll")) $("#poAll").onclick = () => openPOs(show === "all" ? "open" : "all");
+  $("#dBody").onclick = (e) => { const r = e.target.closest("[data-po]"); if (r) poView(pos[r.dataset.po]); };
+}
+function poView(po) {
+  const st = poState(po), B = poBills(po), T = poTotal(po);
+  const ph = String(po.vendor.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph, k = contracts[po.contractId];
+  const msg = `Dear ${po.vendor.name},\n\nPlease find our purchase order ${po.no} for ${money(T.total)}${k ? ` for ${k.title}` : ""}${po.need ? `, needed by ${fmtD(po.need)}` : ""}.\n\nPlease quote ${po.no} on your bill.\n\nRegards,\n${co.name}`;
+  openDrawer(po.no, `<div class="po-prev">${poPaper(po)}</div>
+    ${B.length ? `<div class="sub"><b>Bills against this PO</b>${B.map((v) => `<div class="pay-ln"><span>${esc(v.no || "—")} · ${fmtD(v.date)}${(v.poOver || []).length ? ` · <b style="color:var(--red)">${esc(v.poOver.join("; "))}</b>` : ""}</span><b>${money(num(v.amount))}</b></div>`).join("")}<div class="pay-ln"><span>Left on the PO</span><b>${money(r2(T.total - poBilled(po)))}</b></div></div>` : ""}
+    <div class="msg" id="poM"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${st === "draft" ? `<button class="btn red" type="button" id="poIssue">Issue & send</button>` : st !== "cancelled" ? `<button class="btn wa" type="button" id="poSend">Send PDF</button>` : ""}
+      ${st === "draft" || (st === "open" && !B.length) ? `<button class="btn" type="button" id="poEdit">Edit</button>` : ""}${["open", "part"].includes(st) ? `<button class="btn" type="button" id="poBill">+ Vendor bill for this PO</button>` : ""}
+      ${st === "part" ? `<button class="btn" type="button" id="poClose">Close PO</button>` : ""}${["draft", "open"].includes(st) && !B.length ? `<button class="btn" type="button" id="poCancel">Cancel PO</button>` : ""}<button class="btn" type="button" id="poList">All POs</button></div>`);
+  const pv = $(".po-prev"); if (pv) pv.style.setProperty("--z", (pv.clientWidth / 794).toFixed(3));
+  const send = async () => { $("#poM").textContent = "Making the PDF…"; try { const f = await poPdf(po), r = await shareFile(f, msg, "application/pdf"); $("#poM").innerHTML = r === "saved" ? `PDF saved. <a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">Open WhatsApp</a> and attach it.` : r === "shared" ? "Sent." : ""; } catch (e) { pdfErr(e); $("#poM").textContent = ""; } };
+  if ($("#poIssue")) $("#poIssue").onclick = async () => { po.status = "issued"; po.issuedAt = new Date().toISOString(); await savePO(po); poView(po); send(); };
+  if ($("#poSend")) $("#poSend").onclick = send;
+  if ($("#poEdit")) $("#poEdit").onclick = () => poForm(po);
+  if ($("#poBill")) $("#poBill").onclick = () => payForm(null, po);
+  if ($("#poClose")) $("#poClose").onclick = async () => { po.closed = true; await savePO(po); say(`${po.no} closed.`); poView(po); };
+  if ($("#poCancel")) { let armed = false; $("#poCancel").onclick = async () => { if (!armed) { armed = true; $("#poCancel").textContent = "Tap again to cancel"; $("#poCancel").classList.add("red"); return; } po.status = "cancelled"; await savePO(po); say(`${po.no} cancelled.`); openPOs(); }; }
+  $("#poList").onclick = () => openPOs();
+}
+function poForm(p0) {
+  const po = p0 ? JSON.parse(JSON.stringify(p0)) : { id: "po" + uid(), no: "", vendor: { name: "", phone: "", gstin: "" }, contractId: roadK && contracts[roadK] ? roadK : "", cat: "Material", date: todayStr(), need: addDays(todayStr(), 7), items: [], g: 18, site: "", terms: "Rates include delivery to site.\nPlease quote this PO number on your bill.\nPayment within 30 days of the bill.", status: "draft" };
+  const vendors = {}; [...Object.values(pay), ...Object.values(pos)].forEach((x) => x.vendor?.name && (vendors[x.vendor.name.toLowerCase()] = x.vendor));
+  const f = (id, l, val, ph = "", type = "text", full) => `<div class="fl" ${full ? 'style="grid-column:1/-1"' : ""}><label for="${id}">${esc(l)}</label><input class="inp" id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}"></div>`;
+  openDrawer(p0 ? "Edit purchase order" : "New purchase order", `<div class="bill-slip po-slip"><div class="bs-top"><span>Purchase order ${esc(po.no || "· number on save")}</span><img src="${nayoPic("blueprint")}" alt=""></div>
+    <div class="grid2">${f("oV", "Vendor", po.vendor.name, "Shree Plywood & Hardware", "text", 1)}${f("oPh", "Vendor WhatsApp", po.vendor.phone)}${f("oG", "Vendor GSTIN", po.vendor.gstin)}
+    <div class="fl" style="grid-column:1/-1"><label for="oP">For project</label><select class="inp" id="oP"><option value="">General / office</option>${Object.values(contracts).filter((c) => !c.archived || c.id === po.contractId).map((c) => `<option value="${esc(c.id)}" ${c.id === po.contractId ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div>
+    ${f("oS", "Site address (optional)", po.site, "Flat 1402, Tamara Uprise, Rahatani", "text", 1)}
+    ${f("oD", "PO date", po.date, "", "date")}${f("oN", "Needed by", po.need, "", "date")}
+    <div class="fl"><label for="oC">Category</label><select class="inp" id="oC">${CATS.map((c) => `<option ${c === po.cat ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+    <div class="fl"><label for="oGs">GST</label><select class="inp" id="oGs">${[0, 5, 12, 18, 28].map((g) => `<option value="${g}" ${g === num(po.g ?? 18) ? "selected" : ""}>${g}%</option>`).join("")}</select></div></div>
+    <div class="it-h"><b>Items</b><span>Rates before GST. Your rate book shows what you paid last time.</span></div>
+    <div id="oItems">${(po.items.length ? po.items : [{ n: "", q: "", u: "", r: "" }]).map((it) => itemRow(it, po.id)).join("")}</div>
+    <button type="button" class="btn" id="oItAdd">+ Item</button>
+    <div class="po-live" id="oTot"></div>
+    <div class="fl"><label for="oT">Terms</label><textarea class="inp" id="oT" rows="3">${esc(po.terms)}</textarea></div></div>
+    <div class="msg" id="oMsg"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="oIssue">Save & issue</button><button class="btn" type="button" id="oDraft">Save as draft</button><button class="btn" type="button" id="oBack">Back</button></div>`);
+  $("#oV").setAttribute("list", "vendorList"); let dl = $("#vendorList"); if (!dl) { dl = document.createElement("datalist"); dl.id = "vendorList"; document.body.appendChild(dl); } dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
+  $("#oV").onchange = () => { const k = vendors[$("#oV").value.trim().toLowerCase()]; if (k) { if (!$("#oPh").value) $("#oPh").value = k.phone || ""; if (!$("#oG").value) $("#oG").value = k.gstin || ""; } };
+  let il = $("#itemList"); if (!il) { il = document.createElement("datalist"); il.id = "itemList"; document.body.appendChild(il); } il.innerHTML = Object.values(rateBook()).map((e) => `<option value="${esc(e.name)}"></option>`).join("");
+  const read = () => [...$("#oItems").querySelectorAll(".it-r")].map((r) => ({ n: r.querySelector("[data-in]").value.trim(), q: num(r.querySelector("[data-iq]").value) || "", u: r.querySelector("[data-iu]").value.trim(), r: num(r.querySelector("[data-ir]").value) || "" })).filter((it) => it.n);
+  const tot = () => { const T = poTotal({ items: read(), g: num($("#oGs").value) }); $("#oTot").innerHTML = `<span>Before GST ${inr(T.sub, 2)} · GST ${inr(T.gst, 2)}</span><b>${inr(T.total, 2)}</b>`; };
+  $("#oItAdd").onclick = () => { $("#oItems").insertAdjacentHTML("beforeend", itemRow({ n: "", q: "", u: "", r: "" }, po.id)); $("#oItems").lastElementChild.querySelector("[data-in]").focus(); };
+  $("#oItems").addEventListener("input", (e) => { const row = e.target.closest(".it-r"); if (row) rateHint(row, po.id, $("#oV").value.trim()); tot(); });
+  $("#oItems").addEventListener("click", (e) => { const x = e.target.closest("[data-itx]"); if (x) { x.closest(".it-r").remove(); tot(); } });
+  $("#oGs").onchange = tot; tot();
+  $("#oBack").onclick = () => (p0 ? poView(p0) : openPOs());
+  const save = async (issue) => {
+    po.vendor = { name: $("#oV").value.trim(), phone: $("#oPh").value.trim(), gstin: $("#oG").value.trim().toUpperCase() }; po.contractId = $("#oP").value; po.site = $("#oS").value.trim();
+    po.date = $("#oD").value || todayStr(); po.need = $("#oN").value; po.cat = $("#oC").value; po.g = num($("#oGs").value); po.terms = $("#oT").value.trim(); po.items = read();
+    if (!po.vendor.name) return ($("#oMsg").textContent = "Add the vendor.");
+    if (!po.items.length || po.items.some((it) => !(num(it.q) > 0) || !(num(it.r) > 0))) return ($("#oMsg").textContent = "Each item needs a quantity and a rate.");
+    if (!po.no) po.no = poNext(); po.at = po.at || new Date().toISOString();
+    if (issue) { po.status = "issued"; po.issuedAt = new Date().toISOString(); }
+    await savePO(po); poView(po); if (issue) $("#poSend")?.click(); else say(`${po.no} saved as a draft.`);
+  };
+  $("#oIssue").onclick = () => save(true); $("#oDraft").onclick = () => save(false);
+}
+// ======================= SITE PASS: site staff log expenses with a photo; the team approves =======================
+const SITE_CATS = [["Labour", "Contractor / labour", "M4 20v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"], ["Material", "Material", "M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4M3 17l9 4 9-4"], ["Hardware", "Material", "M14 4l6 6-4 4-6-6zM10 8l-7 7 3 3 7-7"], ["Transport", "Transport", "M3 6h11v9H3zM14 9h4l3 3v3h-7M7 18a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3m10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3"], ["Tea & food", "Site expenses", "M4 8h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a2 2 0 0 1 0 4h-2M7 3v2m3-2v2m3-2v2"], ["Other", "Site expenses", "M5 12h.01M12 12h.01M19 12h.01"]];
+const siteCat = (c) => (SITE_CATS.find((x) => x[0] === c) || SITE_CATS[5])[1];
+const SP = { book: null, cat: "", proj: "", photo: "", mode: "Cash", busy: false, err: "" };
+const spQ = () => { try { return JSON.parse(localStorage.getItem("nis-site-q-" + window.NIS_SITE.token.slice(0, 8)) || "[]"); } catch { return []; } };
+const spQset = (q) => { try { localStorage.setItem("nis-site-q-" + window.NIS_SITE.token.slice(0, 8), JSON.stringify(q)); return true; } catch { return false; } };
+async function spLoad() { try { SP.book = await window.NIS_SITE.book(); SP.off = SP.book === null; SP.err = ""; } catch (e) { SP.err = navigator.onLine === false || e?.message === "offline" ? "offline" : "error"; } drawSite(); spFlush(); }
+let spFlushing = false;
+async function spFlush() { // entries made with no signal go up as soon as there is one
+  if (spFlushing || navigator.onLine === false) return; const q = spQ(); if (!q.length) return; spFlushing = true;
+  try { for (const x of q) { try { await window.NIS_SITE.add(x.a); spQset(spQ().filter((y) => y.k !== x.k)); } catch (e) { if (/offline|fetch|network/i.test(String(e?.message))) break; spQset(spQ().map((y) => (y.k === x.k ? { ...y, bad: String(e?.message || "error") } : y))); } } } finally { spFlushing = false; }
+  try { SP.book = await window.NIS_SITE.book(); } catch {} drawSite();
+}
+function shrinkPhoto(file) { // ~60-80 KB JPEG, so the free database lasts years
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { let side = 1100, q = 0.6, out = ""; for (let i = 0; i < 5; i++) { const k = Math.min(1, side / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL("image/jpeg", q); if (out.length < 110000) break; side *= 0.82; q = Math.max(0.42, q - 0.06); } URL.revokeObjectURL(u); res(out); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("photo")); }; im.src = u; });
+}
+function sitePass() { cancelAnimationFrame(sitePass.f); sitePass.f = requestAnimationFrame(() => { if (!sitePass.boot) { sitePass.boot = true; spLoad(); addEventListener("online", spFlush); document.addEventListener("visibilitychange", () => { if (!document.hidden) spLoad(); }); } drawSite(); }); }
+function drawSite() {
+  document.body.classList.add("client", "site"); let P = $("#sitepass"); if (!P) { P = document.createElement("section"); P.id = "sitepass"; document.body.appendChild(P); }
+  const B = SP.book, q = spQ();
+  if (SP.off || (!B && SP.err !== "offline" && SP.err)) { P.innerHTML = `<div class="sp-empty"><img src="${pic("think")}" alt=""><h1>${SP.off ? "This pass has been switched off." : "Couldn't open your pass."}</h1><p>${SP.off ? "Please ask the Nayash office for a new link." : "Check your signal and open the link again."}</p></div>`; return; }
+  if (!B) { P.innerHTML = `<div class="sp-empty"><img src="${pic("wave")}" alt=""><h1>${SP.err === "offline" ? "No signal right now." : "Opening your site pass…"}</h1><p>${SP.err === "offline" ? "Open this link once with signal; after that you can log expenses even offline." : ""}</p></div>`; return; }
+  try { localStorage.setItem("nis-site-b-" + window.NIS_SITE.token.slice(0, 8), JSON.stringify({ name: B.name, projects: B.projects })); } catch {}
+  if (!SP.proj && B.projects.length === 1) SP.proj = B.projects[0].id;
+  const title = (id) => B.projects.find((x) => x.id === id)?.title || "Project";
+  const st = { new: ["Waiting", "w"], ok: ["Approved", "ok"], no: ["Not approved", "no"] };
+  const amt = num($("#spA")?.value), keep = { a: $("#spA")?.value || "", to: $("#spTo")?.value || "", n: $("#spN")?.value || "", d: $("#spD")?.value || todayStr() };
+  P.innerHTML = `<div class="sp">
+    <header class="sp-pass"><div class="sp-hole"></div><div><span>Nayash Group · Site pass</span><b>${esc(B.name)}</b><em>${B.projects.length} project${B.projects.length === 1 ? "" : "s"}${q.length ? ` · <i class="q">${q.length} waiting for signal</i>` : ""}</em></div><img src="${pic("blueprint")}" alt=""></header>
+    <form class="sp-card" id="spF" autocomplete="off"><h2>Log an expense</h2>
+      ${B.projects.length ? "" : `<p class="sp-warn">No projects on this pass yet. Ask the office to add one.</p>`}
+      ${B.projects.length > 1 ? `<div class="sp-l">Which site</div><div class="sp-pj">${B.projects.map((x) => `<button type="button" data-pj="${esc(x.id)}" aria-pressed="${SP.proj === x.id}">${esc(x.title)}</button>`).join("")}</div>` : B.projects.length ? `<div class="sp-one"><span>Site</span><b>${esc(B.projects[0].title)}</b></div>` : ""}
+      <div class="sp-l">What for</div><div class="sp-cats">${SITE_CATS.map(([c, , d]) => `<button type="button" data-cat="${esc(c)}" aria-pressed="${SP.cat === c}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${esc(c)}</span></button>`).join("")}</div>
+      <label class="sp-amt"><span>Amount paid</span><div><i>₹</i><input id="spA" inputmode="decimal" placeholder="0" value="${esc(keep.a)}" aria-label="Amount in rupees"></div></label>
+      <div class="sp-mode" role="group" aria-label="Paid by">${["Cash", "UPI"].map((m) => `<button type="button" data-mode="${m}" aria-pressed="${SP.mode === m}">${m}</button>`).join("")}</div>
+      <div class="sp-2"><label>Paid to<input id="spTo" value="${esc(keep.to)}" placeholder="Raju, tempo driver" maxlength="60"></label><label>Date<input id="spD" type="date" value="${esc(keep.d)}" max="${todayStr()}" min="${addDays(todayStr(), -45)}"></label></div>
+      <label class="sp-ph ${SP.photo ? "has" : ""}">${SP.photo ? `<img src="${SP.photo}" alt="Bill photo"><span>Photo added · tap to change</span>` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><b>Snap the bill or slip</b><span>Helps the office approve it fast</span>`}<input id="spP" type="file" accept="image/*" capture="environment" hidden></label>
+      <label class="sp-n">Note<input id="spN" value="${esc(keep.n)}" placeholder="10 bags cement, unloading" maxlength="200"></label>
+      <div class="sp-m" id="spM" role="status"></div>
+      <button type="submit" class="sp-go" ${SP.busy || !B.projects.length ? "disabled" : ""}>${SP.busy ? "Sending…" : amt > 0 ? `Log ${money(amt)}` : "Log expense"}</button>
+    </form>
+    ${q.length ? `<section class="sp-list"><h3>Waiting for signal</h3>${q.map((x) => `<div class="sp-t q"><div><b>${money(x.a.a)}</b><span>${esc(x.a.cat)} · ${esc(title(x.a.c))} · ${fmtD(x.a.d)}</span>${x.bad ? `<em class="no">Couldn't send: ${esc(/project/.test(x.bad) ? "this site is no longer on your pass" : "please tell the office")}</em>` : ""}</div><span class="sp-s w">${x.bad ? "Stuck" : "Will send"}</span></div>`).join("")}</section>` : ""}
+    <section class="sp-list"><h3>Your entries</h3>${B.mine.length ? B.mine.map((x) => `<div class="sp-t ${st[x.status]?.[1] || ""}"><div><b>${money(num(x.amount))}</b><span>${esc(x.cat)} · ${esc(title(x.contractId))} · ${fmtD(x.date)}${x.to ? " · " + esc(x.to) : ""}${x.photo ? " · photo" : ""}</span>${x.status === "no" && x.why ? `<em class="no">${esc(x.why)}</em>` : ""}</div><span class="sp-s ${st[x.status]?.[1] || ""}">${st[x.status]?.[0] || ""}</span></div>`).join("") : `<p class="sp-none">Nothing logged yet. Every rupee spent on site goes here, so the project's costs stay right.</p>`}</section>
+    <p class="sp-foot">This pass only lets you log expenses. It can't see bills or payments.</p></div>`;
+  const F = $("#spF");
+  F.onclick = (e) => { const c = e.target.closest("[data-cat]"), pj = e.target.closest("[data-pj]"), m = e.target.closest("[data-mode]");
+    if (c) { SP.cat = c.dataset.cat; F.querySelectorAll("[data-cat]").forEach((x) => x.setAttribute("aria-pressed", x === c)); }
+    if (pj) { SP.proj = pj.dataset.pj; F.querySelectorAll("[data-pj]").forEach((x) => x.setAttribute("aria-pressed", x === pj)); }
+    if (m) { SP.mode = m.dataset.mode; F.querySelectorAll("[data-mode]").forEach((x) => x.setAttribute("aria-pressed", x === m)); } };
+  $("#spA").oninput = () => { const a = num($("#spA").value); F.querySelector(".sp-go").textContent = a > 0 ? `Log ${money(a)}` : "Log expense"; };
+  $("#spP").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $("#spM").textContent = "Adding photo…"; try { SP.photo = await shrinkPhoto(f); drawSite(); } catch { $("#spM").textContent = "Couldn't read that photo. Try again."; } };
+  F.onsubmit = async (e) => {
+    e.preventDefault(); const M = $("#spM"), a = num($("#spA").value);
+    if (!SP.proj) return (M.textContent = "Pick the site."); if (!SP.cat) return (M.textContent = "Pick what it was for.");
+    if (!(a > 0)) return (M.textContent = "Enter the amount."); if (a > 500000) return (M.textContent = "That's too big for a site expense. Ask the office.");
+    const x = { c: SP.proj, cat: SP.cat, a, w: $("#spTo").value.trim(), m: SP.mode, n: $("#spN").value.trim(), d: $("#spD").value || todayStr(), ph: SP.photo || "" };
+    SP.busy = true; drawSite();
+    let sent = false;
+    try { await window.NIS_SITE.add(x); sent = true; } catch (err) { const msg = String(err?.message || ""); if (!/offline|fetch|network/i.test(msg)) { SP.busy = false; drawSite(); $("#spM").textContent = /too many/.test(msg) ? "That's a lot of entries today. Call the office." : /project/.test(msg) ? "This site is no longer on your pass." : "Couldn't send. Try again."; return; } }
+    if (!sent && !spQset([...spQ(), { k: uid(), a: x }])) { SP.busy = false; drawSite(); $("#spM").textContent = "Phone storage is full. Send the waiting entries first, when you have signal."; return; }
+    SP.busy = false; SP.photo = ""; SP.cat = ""; $("#spA").value = ""; $("#spTo").value = ""; $("#spN").value = "";
+    try { SP.book = await window.NIS_SITE.book(); } catch {} drawSite();
+    const t = document.createElement("div"); t.className = "sp-stamp"; t.innerHTML = `<div><span>${sent ? "Logged" : "Saved"}</span><b>${money(a)}</b><em>${sent ? "Sent to the office" : "Will send when there's signal"}</em></div>`; document.body.appendChild(t); setTimeout(() => t.remove(), 1600);
+  };
+}
+
+// --- team side: review what the site logged, and hand out passes ---
+let expenses = {};
+const expWaiting = () => Object.values(expenses).filter((x) => x.status === "new");
+async function saveExp(x) { expenses[x.id] = x; if (db) try { await db.collection(base() + "/lists/expenses").doc(x.id).set(x); } catch {} }
+async function approveExp(x) {
+  const v = { id: "p" + uid(), vendor: { name: x.to || "Site expense", phone: "", gstin: "" }, no: "SE-" + x.id.slice(2, 8).toUpperCase(), date: String(x.date).slice(0, 10), due: String(x.date).slice(0, 10), amount: num(x.amount), gst: "", contractId: x.contractId, cat: siteCat(x.cat), note: [x.cat, x.note, "by " + x.by].filter(Boolean).join(" · "), pays: [{ id: uid(), amt: num(x.amount), date: String(x.date).slice(0, 10), mode: x.mode || "Cash", ref: "Site expense" }], site: { exp: x.id, by: x.by, photo: x.photo || "" }, at: new Date().toISOString() };
+  await savePay(v); await saveExp({ ...x, status: "ok", billId: v.id, done: new Date().toISOString() });
+}
+function photoView(id) { if (!window.NIS_PHOTO || !id) return; const el = document.createElement("div"); el.className = "ph-view"; el.innerHTML = `<button type="button" aria-label="Close">×</button><div class="ph-in">Loading photo…</div>`; document.body.appendChild(el); el.onclick = () => el.remove(); window.NIS_PHOTO(id).then((d) => { el.querySelector(".ph-in").innerHTML = d ? `<img src="${d}" alt="Bill photo">` : "Photo not found."; }, () => { el.querySelector(".ph-in").textContent = "You're offline."; }); }
+function openSite(tab = "new") {
+  const all = Object.values(expenses).sort((a, b) => String(b.at).localeCompare(String(a.at))), W = all.filter((x) => x.status === "new"), tot = W.reduce((a, x) => a + num(x.amount), 0);
+  const list = all.filter((x) => x.status === tab).slice(0, 60), why = ["No bill or photo", "Wrong site", "Already entered", "Too high"];
+  openDrawer("Site expenses", `<div class="dz-hd"><img src="${nayoPic("blueprint")}" alt=""><div><span>Logged by your site team</span><b>${W.length ? money(r2(tot)) : "All reviewed"}</b><em>${W.length ? `${W.length} waiting for you. Approving adds it to the project's costs.` : "Nothing waiting. New entries show up here the moment they're logged."}</em></div>${W.length > 1 ? `<div class="dz-btns"><button class="btn red" type="button" id="seAll">Approve all ${W.length}</button></div>` : ""}</div>
+    <div class="se-tabs" role="group">${[["new", "Waiting", W.length], ["ok", "Approved"], ["no", "Not approved"]].map(([k, l, n]) => `<button type="button" data-tab="${k}" aria-pressed="${tab === k}">${l}${n ? ` <em>${n}</em>` : ""}</button>`).join("")}</div>
+    ${list.length ? list.map((x) => `<article class="se ${x.status}"><button type="button" class="se-ph ${x.photo ? "" : "none"}" ${x.photo ? `data-ph="${esc(x.photo)}"` : "disabled"} aria-label="${x.photo ? "See the bill photo" : "No photo"}">${x.photo ? `<span>Photo</span>` : `<span>No photo</span>`}</button>
+      <div class="se-b"><span class="se-k">${esc(x.cat)} · ${esc(projName(x.contractId))}</span><b>${money(num(x.amount))}</b><em>${fmtD(String(x.date).slice(0, 10))} · ${esc(x.mode || "Cash")}${x.to ? " to " + esc(x.to) : ""} · by ${esc(x.by)}</em>${x.note ? `<p>${esc(x.note)}</p>` : ""}${x.status === "no" && x.why ? `<p class="se-why">Not approved: ${esc(x.why)}</p>` : ""}</div>
+      ${x.status === "new" ? `<div class="se-a"><button class="btn red" type="button" data-ok="${esc(x.id)}">Approve</button><button class="btn" type="button" data-no="${esc(x.id)}">Not approved</button></div><div class="se-why-pick" hidden data-for="${esc(x.id)}">${why.map((w) => `<button type="button" data-why="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : ""}</article>`).join("")
+      : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>${tab === "new" ? "Nothing waiting." : "Nothing here yet."}</div></div>`}
+    ${window.NIS_SITES ? `<section class="se-passes"><header><b>Site passes</b><button class="btn" type="button" id="seNew">+ New pass</button></header><div id="sePl" class="msg">Loading…</div></section>` : ""}`);
+  $("#dBody").onclick = async (e) => {
+    const t = e.target.closest("[data-tab]"); if (t) return openSite(t.dataset.tab);
+    const ph = e.target.closest("[data-ph]"); if (ph) return photoView(ph.dataset.ph);
+    const ok = e.target.closest("[data-ok]"); if (ok) { ok.disabled = true; await approveExp(expenses[ok.dataset.ok]); say("Approved and added to the project's costs."); return openSite(tab); }
+    const no = e.target.closest("[data-no]"); if (no) { const p = $(`[data-for="${CSS.escape(no.dataset.no)}"]`); p.hidden = !p.hidden; return; }
+    const w = e.target.closest("[data-why]"); if (w) { const id = w.parentElement.dataset.for; await saveExp({ ...expenses[id], status: "no", why: w.dataset.why, done: new Date().toISOString() }); say("Marked not approved. Your site team will see why."); return openSite(tab); }
+  };
+  if ($("#seAll")) $("#seAll").onclick = async () => { $("#seAll").disabled = true; for (const x of expWaiting()) await approveExp(x); say("All approved and added to project costs."); openSite(tab); };
+  if (window.NIS_SITES) { sitePasses(); $("#seNew").onclick = passForm; }
+}
+async function sitePasses() {
+  const el = $("#sePl"); if (!el) return;
+  try { const L = await NIS_SITES.list();
+    el.innerHTML = L.length ? L.map((l) => { const url = NIS_SITES.url(l.token), ph = String(l.phone || "").replace(/\D/g, ""), to = ph.length === 10 ? "91" + ph : ph, projs = l.contract_ids.length ? l.contract_ids.map((id) => contracts[id]?.title).filter(Boolean).join(", ") : "All active projects";
+      const msg = `Hi ${l.name.split(" ")[0]},\n\nThis is your Nayash site pass. Log every site expense here with a photo of the bill:\n${url}\n\nSave it to your home screen. It works even with weak signal.\n\nNayash Group`;
+      return `<div class="se-p"><div><b>${esc(l.name)}</b><span>${esc(projs)}</span><em>${l.last_used_at ? "Last used " + new Date(l.last_used_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Not used yet"}</em></div><div class="se-pa"><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${to}?text=${encodeURIComponent(msg)}">WhatsApp</a><button class="btn" type="button" data-cp="${esc(url)}">Copy</button><button class="btn" type="button" data-off="${esc(l.token)}">Turn off</button></div></div>`; }).join("")
+      : `<p>No passes yet. Make one for each supervisor, and send it on WhatsApp.</p>`;
+    el.onclick = async (e) => { const c = e.target.closest("[data-cp]"); if (c) { try { await navigator.clipboard.writeText(c.dataset.cp); say("Link copied."); } catch {} return; }
+      const o = e.target.closest("[data-off]"); if (o) { if (!o.dataset.armed) { o.dataset.armed = 1; o.textContent = "Tap again"; o.classList.add("red"); return; } try { await NIS_SITES.off(o.dataset.off); say("Pass turned off. That link no longer works."); sitePasses(); } catch { say("Couldn't turn it off. Check your connection."); } } };
+  } catch { el.textContent = "You're offline. Connect to manage passes."; }
+}
+function passForm() {
+  const ks = Object.values(contracts).filter((k) => !k.archived);
+  openDrawer("New site pass", `<div class="cl-pass"><img src="${pic("blueprint")}" alt=""><div><div class="k">Site pass</div><b>For a supervisor</b><span>Logs expenses only. Can't see bills, payments or profit.</span></div></div>
+    <div class="grid2"><div class="fl"><label for="npN">Name</label><input class="inp" id="npN" placeholder="Ramesh (site supervisor)"></div><div class="fl"><label for="npP">WhatsApp</label><input class="inp" id="npP" inputmode="tel" placeholder="98XXXXXXXX"></div></div>
+    <div class="it-h"><b>Sites on this pass</b><span>None ticked = all active projects</span></div>
+    <div class="np-k">${ks.map((k) => `<label class="sw"><input type="checkbox" value="${esc(k.id)}" ${roadK === k.id ? "checked" : ""}> ${esc(k.title)}</label>`).join("")}</div>
+    <div class="msg" id="npM"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="npGo">Make the pass</button><button class="btn" type="button" id="npBack">Back</button></div>`);
+  $("#npBack").onclick = () => openSite();
+  $("#npGo").onclick = async () => { const n = $("#npN").value.trim(); if (!n) return ($("#npM").textContent = "Add the supervisor's name.");
+    $("#npGo").disabled = true; try { await NIS_SITES.make(n, $("#npP").value.trim(), [...document.querySelectorAll(".np-k input:checked")].map((x) => x.value)); say(`Pass made for ${n}. Send it on WhatsApp.`); openSite(); } catch { $("#npGo").disabled = false; $("#npM").textContent = "Couldn't make it. Check your connection."; } };
+}
 // ======================= PULSE: the dark home that sees what you can't =======================
 const PULSE = { on: false, boot: false, flip: new Set(), all: false };
 const pctOf = (a, b) => (b > 0 ? Math.max(0, Math.min(100, Math.round((a / b) * 100))) : 0);
@@ -3837,6 +4159,7 @@ function insights() {
   const out = [], t = todayStr(), add = (o) => out.push(o);
   Object.values(claims).forEach((c) => { const b = book[c.docId]; if (!b || b.status === "paid") return;
     add({ lvl: 3, pic: "point", k: "Client says paid", t: `${c.client || b.client.name} says ${money(num(c.amount))} is paid`, s: `${c.no} · ${fmtD(String(c.paidOn).slice(0, 10))}${c.ref ? " · UTR " + c.ref : ""}. Check your bank, then record it.`, btn: "Record it", kid: b.contractId, go: () => recordPayment(b, { a: num(c.amount), d: String(c.paidOn).slice(0, 10), r: c.ref || "", claim: c.id }) }); });
+  const SW = expWaiting(); if (SW.length) add({ lvl: 2, pic: "blueprint", k: "Site team", t: `${SW.length} site expense${SW.length > 1 ? "s" : ""} to approve: ${money(r2(SW.reduce((a, x) => a + num(x.amount), 0)))}`, s: `From ${[...new Set(SW.map((x) => x.by))].join(", ")}. Until you approve them, project profit leaves these costs out.`, btn: "Review", go: () => openSite() });
   const F = forecast(35), hasCash = co.cashNow !== "" && co.cashNow != null, low = F.find((w) => w.run < 0);
   if (hasCash && low) add({ lvl: 3, pic: "think", k: "Cash warning", t: `You'll be ${lakh(-low.run)} short in the week of ${fmtD(low.from.toISOString().slice(0, 10))}`, s: `${lakh(low.out)} goes out that week against ${lakh(low.inn)} coming in. Bring a bill forward or hold a vendor payment.`, btn: "See the weeks", go: () => openForecast(35) });
   const G = gstDueList(t, addDays(t, 12));
@@ -3851,9 +4174,12 @@ function insights() {
     else Object.entries(P.byCat).forEach(([c, v]) => { const b = num(P.bud[c]); if (b && v >= b * 0.85) add({ lvl: v > b ? 2 : 1, pic: "blueprint", k: "Budget", t: `${c} on ${k.title}: ${v > b ? `${lakh(v - b)} over budget` : `${Math.round(v / b * 100)}% of budget used`}`, s: `${lakh(v)} spent of ${lakh(b)}.`, btn: "Open profit", kid: k.id, go: () => openProfit(k.id) }); });
   });
   Object.values(rateBook()).forEach((e) => { const [a, b] = e.buys; if (!a || !b || ago(a.date) > 45 || !(b.r > 0)) return; const up = (a.r - b.r) / b.r * 100; if (up >= 5) add({ lvl: up >= 10 ? 2 : 1, pic: "blueprint", k: "Rate went up", t: `${e.name} is up ${Math.round(up)}%`, s: `₹${a.r.toLocaleString("en-IN")} from ${a.vendor} (${fmtD(a.date)}) against ₹${b.r.toLocaleString("en-IN")} before. Best you've paid: ₹${e.best.r.toLocaleString("en-IN")} from ${e.best.vendor}.`, btn: "Rate book", go: openRates }); });
+  vBills().filter((v) => (v.poOver || []).length && paidOf(v) < num(v.amount) - 0.009).forEach((v) => add({ lvl: 2, pic: "think", k: "Bill over PO", t: `${v.vendor.name}'s bill ${v.no || ""} goes past ${pos[v.poId]?.no || "the PO"}`, s: `${v.poOver.slice(0, 2).join("; ")}. Settle it before you pay.`, btn: "See the bill", kid: v.contractId, go: () => payForm(v) }));
+  Object.values(pos).filter((p) => poState(p) === "open" && p.need && p.need < t && !poBills(p).length).forEach((p) => add({ lvl: 1, pic: "point", k: "Delivery late", t: `${p.vendor.name} was to deliver by ${fmtD(p.need)}`, s: `${p.no} for ${projName(p.contractId)} has no bill yet. Has the material reached site?`, btn: "Open the PO", kid: p.contractId, go: () => poView(p) }));
   const PL = toPay().filter((o) => o.days > 0); if (PL.length) add({ lvl: 2, pic: "think", k: "Vendors waiting", t: `${money(r2(PL.reduce((a, o) => a + o.bal, 0)))} to ${new Set(PL.map((o) => o.v.vendor.name)).size} vendor${PL.length > 1 ? "s" : ""} is overdue`, s: PL.slice(0, 3).map((o) => `${o.v.vendor.name} (${o.days}d)`).join(" · ") + ". Late vendors slow your sites.", btn: "Vendor bills", go: () => openPay() });
   const HB = heldBack(); HB.ret.filter((r) => r.due && r.due <= addDays(t, 7)).forEach((r) => add({ lvl: 2, pic: "present", k: "Retention", t: `Ask ${r.b.client.name || "the client"} to release ${money(r.amt)} retention`, s: `Held back on ${r.b.no}, due ${fmtD(r.due)}.`, btn: "See it", kid: r.b.contractId, go: openDues }));
   if (HB.tds.length) add({ lvl: 1, pic: "blueprint", k: "TDS", t: `${money(r2(HB.tds.reduce((a, x) => a + x.amt, 0)))} of TDS to claim`, s: `Check it shows in your Form 26AS, then mark it seen.`, btn: "See it", go: openDues });
+  { const d = +todayStr().slice(8), pm = monthsBack(2)[1]; if (d <= 10 && !(co.caSent || {})[pm.ym] && (gstRows(pm.from, pm.to).sum.n || vBills().some((v) => v.date >= pm.from && v.date <= pm.to))) add({ lvl: d >= 7 ? 2 : 1, pic: "stamp-show", k: "CA pack", t: `Send ${pm.label}'s pack to ${co.ca?.name || "your CA"}`, s: `GST return for ${pm.short} is due on the 11th. One file has everything your CA needs.`, btn: "Send it", go: () => openCA(pm.ym) }); }
   if (!hasCash) add({ lvl: 0, pic: "wave", k: "Sharper warnings", t: "Add today's bank balance", s: "With it, Pulse can warn you weeks before cash runs short.", btn: "Add balance", go: () => openForecast(35) });
   return out.sort((a, b) => b.lvl - a.lvl);
 }
@@ -4260,7 +4586,7 @@ function duesBanner() {
   const who = new Set(list.map((o) => o.b.client.name || "No client")).size;
   const P = toPay(), ptot = P.reduce((a, o) => a + o.bal, 0), plate = P.filter((o) => o.days > 0), pweek = P.filter((o) => o.days <= 0 && o.days >= -7), vend = new Set(P.map((o) => o.v.vendor.name)).size;
   const R = readyToBill(), rtot = R.reduce((a, r) => a + r.x.amt, 0), HB = heldBack(), held = HB.ret.reduce((a, r) => a + r.amt, 0) + HB.tds.reduce((a, t) => a + t.amt, 0);
-  el.innerHTML = claimsHtml() + `<div class="dues2">${list.length || R.length || held ? `<button type="button" class="dues" id="bDues">
+  const SW = expWaiting(); el.innerHTML = claimsHtml() + (SW.length ? `<button type="button" class="se-tk" id="bSite"><img src="${nayoPic("blueprint")}" alt=""><span><i>Site team</i><b>${SW.length} expense${SW.length > 1 ? "s" : ""} to approve · ${money(r2(SW.reduce((a, x) => a + num(x.amount), 0)))}</b></span><em>Review ›</em></button>` : "") + `<div class="dues2">${list.length || R.length || held ? `<button type="button" class="dues" id="bDues">
       <span class="dk">To collect</span><b class="dt">${lakh(tot)}</b><span class="dw">${list.length ? `${who} client${who > 1 ? "s" : ""} · ${list.length} bill${list.length > 1 ? "s" : ""}` : "Nothing owed right now"}${held ? ` · ${lakh(held)} held back` : ""}</span>
       ${late.length ? `<span class="dl"><i></i>${lakh(late.reduce((a, o) => a + o.amt, 0))} overdue</span>` : ""}${week.length ? `<span class="dn">${lakh(week.reduce((a, o) => a + o.amt, 0))} due this week</span>` : ""}${R.length ? `<span class="dr">${R.length} stage${R.length > 1 ? "s" : ""} ready to bill · ${lakh(rtot)}</span>` : ""}
       <span class="dgo">${list.length ? "See who owes ›" : R.length ? "Bill them ›" : "See what's held ›"}</span></button>`
@@ -4272,6 +4598,7 @@ function duesBanner() {
       return `<button type="button" class="fc-strip ${short ? "short" : ""}" id="bFc"><span class="fk">Next 30 days</span><span class="in">+${lakh(inn)} in${(() => { const e = F.reduce((a, w) => a + w.exp, 0); return e ? ` <small>(${lakh(e)} not billed yet)</small>` : ""; })()}</span><span class="out">−${lakh(out)} out</span><b>${net < 0 ? "−" : "+"}${lakh(Math.abs(net))}</b>${short ? `<span class="sh">Short in week ${F.findIndex((w) => w.run < 0) + 1}</span>` : ""}<span class="go">Cash forecast ›</span></button>`; })()}</div>`;
   el.querySelectorAll("[data-clm-ok]").forEach((x) => (x.onclick = () => { const c = claims[x.dataset.clmOk], b = c && book[c.docId]; if (!b) return; if (dirty && !confirmLeave()) return; recordPayment(b, { a: num(c.amount), d: String(c.paidOn).slice(0, 10), r: c.ref || "", claim: c.id }); }));
   el.querySelectorAll("[data-clm-no]").forEach((x) => (x.onclick = () => { if (x.classList.contains("armed")) return dropClaim(x.dataset.clmNo); x.classList.add("armed"); x.textContent = "Tap again to remove"; setTimeout(() => { x.classList.remove("armed"); }, 4000); }));
+  if ($("#bSite")) $("#bSite").onclick = () => openSite();
   if ($("#bDues")) $("#bDues").onclick = openDues;
   $("#bPay").onclick = () => openPay();
   $("#bFc").onclick = () => openForecast(30);
@@ -4342,31 +4669,37 @@ function openPay(filter = { proj: "", paid: false }) {
   all.forEach((o) => { const k = o.v.contractId || ""; const P = (byProj[k] = byProj[k] || { billed: 0, bal: 0 }); P.billed += num(o.v.amount); P.bal += o.bal; });
   const groups = {}; shown.forEach((o) => (groups[o.v.vendor.name] = groups[o.v.vendor.name] || []).push(o));
   const tag = (o) => o.bal <= 0.009 ? `<span class="tg pd">Paid</span>` : `${o.paid ? `<span class="tg pt">Part paid · ${money(o.paid)}</span>` : ""}<span class="tg">${dueWord(o)}</span>`;
-  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length} bill${open.length === 1 ? "" : "s"} not fully paid</em></div><div class="dz-btns"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pRates">Rate book</button></div></div>
+  openDrawer("To pay", `<div class="dz-hd pay"><img src="${nayoPic("think")}" alt=""><div><span>Vendor bills waiting</span><b>${inr(tot, Math.round(tot * 100) % 100 ? 2 : 0)}</b><em>${open.length} bill${open.length === 1 ? "" : "s"} not fully paid</em></div><div class="dz-btns"><button class="btn red" type="button" id="pAdd">+ Add bill</button><button class="btn" type="button" id="pAdv">+ Advance</button><button class="btn" type="button" id="pPO">Purchase orders${(() => { const n = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p))).length; return n ? ` (${n})` : ""; })()}</button><button class="btn" type="button" id="pRates">Rate book</button>${window.NIS_SITES || Object.keys(expenses).length ? `<button class="btn" type="button" id="pSite">Site expenses${expWaiting().length ? ` (${expWaiting().length})` : ""}</button>` : ""}</div></div>
     ${Object.keys(byProj).length ? `<div class="pj">${Object.entries(byProj).map(([k, P]) => `<button type="button" data-proj="${esc(k)}" aria-pressed="${filter.proj === k}"><b>${esc(projName(k))}</b><span>${lakh(P.billed)} billed · ${P.bal > 0.009 ? lakh(P.bal) + " to pay" : "all paid"}</span></button>`).join("")}</div>` : ""}
     ${shown.length ? Object.entries(groups).map(([name, os]) => `<section class="dz-c"><header><b>${esc(name)}</b><span>${money(os.reduce((a, o) => a + o.bal, 0))}</span></header>
-      ${os.map((o) => `<div class="dz-r ${o.bal <= 0.009 ? "done" : o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">Bill ${esc(o.v.no || "—")} · ${fmtD(o.v.date)} · ${esc(o.v.cat || "Other")} · ${esc(projName(o.v.contractId))}</span><b>${money(num(o.v.amount))}${o.paid && o.bal > 0.009 ? ` <small>· ${money(o.bal)} left</small>` : ""}</b>${tag(o)}</div>
+      ${os.map((o) => `<div class="dz-r ${o.bal <= 0.009 ? "done" : o.days > 0 ? "late" : o.days >= -7 ? "soon" : ""}"><div class="dz-i"><span class="ty">${o.v.site ? `Site · by ${esc(o.v.site.by)}${o.v.site.photo && window.NIS_PHOTO ? ` · <button type="button" class="lnk" data-ph="${esc(o.v.site.photo)}">photo</button>` : ""} · ` : ""}Bill ${esc(o.v.no || "—")} · ${fmtD(o.v.date)} · ${esc(o.v.cat || "Other")} · ${esc(projName(o.v.contractId))}</span><b>${money(num(o.v.amount))}${o.paid && o.bal > 0.009 ? ` <small>· ${money(o.bal)} left</small>` : ""}</b>${tag(o)}</div>
         <div class="dz-a">${o.bal > 0.009 ? `<button class="btn red" type="button" data-payit="${esc(o.v.id)}">Pay</button>` : ""}<button class="btn" type="button" data-edit="${esc(o.v.id)}">Edit</button></div></div>`).join("")}</section>`).join("")
       : `<div class="empty"><img src="${nayoPic("thumbs-up")}" alt=""><div>${vBills().length ? "Nothing left to pay here." : "No vendor bills yet. Add one when a bill comes in, and it'll sit here until it's paid."}</div></div>`}
     ${(() => { const A = advances(); if (!A.length) return ""; const left = A.reduce((a, x) => a + advLeft(x), 0);
       return `<section class="adv"><header><b>Advances with vendors</b><span>${lakh(left)} not yet adjusted against bills</span></header>${A.sort((a, b) => advLeft(b) - advLeft(a)).map((a) => `<div class="adv-r ${advLeft(a) <= 0.009 ? "used" : ""}"><div><b>${esc(a.vendor.name)}</b><span>${fmtD(a.date)} · ${esc(a.mode || "")}${a.ref ? " · " + esc(a.ref) : ""} · ${esc(projName(a.contractId))}${a.note ? " · " + esc(a.note) : ""}</span></div><div class="adv-a"><b>${money(advLeft(a))}</b><span>${advLeft(a) <= 0.009 ? "fully adjusted" : `left of ${money(num(a.amount))}`}</span></div><button type="button" class="lnk" data-advdel="${esc(a.id)}" ${(a.used || []).length ? "disabled title='Already adjusted against a bill'" : ""}>Remove</button></div>`).join("")}</section>`; })()}
     ${done.length ? `<button type="button" class="btn" id="pShowPaid" style="width:100%;justify-content:center">${filter.paid ? "Hide paid bills" : `Show paid bills (${done.length})`}</button>` : ""}`);
   $("#pAdd").onclick = () => payForm();
-  $("#pRates").onclick = openRates;
+  $("#pPO").onclick = () => openPOs(); $("#pRates").onclick = openRates; if ($("#pSite")) $("#pSite").onclick = () => openSite();
   $("#pAdv").onclick = advForm;
   if ($("#pShowPaid")) $("#pShowPaid").onclick = () => openPay({ ...filter, paid: !filter.paid });
   $("#dBody").onclick = (e) => {
+    const phb = e.target.closest("[data-ph]"); if (phb) return photoView(phb.dataset.ph);
     const pj = e.target.closest("[data-proj]"); if (pj) return openPay({ ...filter, proj: filter.proj === pj.dataset.proj ? "" : pj.dataset.proj });
     const p = e.target.closest("[data-payit]"); if (p) return payNow(pay[p.dataset.payit]);
     const ed = e.target.closest("[data-edit]"); if (ed) return payForm(pay[ed.dataset.edit]);
     const ad = e.target.closest("[data-advdel]"); if (ad && !ad.disabled) { if (ad.dataset.armed) { delPay(ad.dataset.advdel).then(() => openPay(filter)); say("Advance removed."); } else { ad.dataset.armed = 1; ad.textContent = "Tap again"; } }
   };
 }
-function payForm(v0) {
+function payForm(v0, fromPO) {
   const v = v0 ? JSON.parse(JSON.stringify(v0)) : { id: "p" + uid(), vendor: { name: "", phone: "", gstin: "" }, no: "", date: todayStr(), due: addDays(todayStr(), 30), amount: "", gst: "", contractId: roadK && contracts[roadK] ? roadK : "", cat: "Material", note: "", pays: [] };
   const vendors = {}; Object.values(pay).forEach((x) => (vendors[x.vendor.name.toLowerCase()] = x.vendor));
+  if (fromPO && !v0) { const left = {}; poBills(fromPO).forEach((x) => (x.items || []).forEach((it) => { const k = itemKey(it.n); left[k] = (left[k] || 0) + num(it.q); }));
+    Object.assign(v, { poId: fromPO.id, vendor: { ...fromPO.vendor }, contractId: fromPO.contractId, cat: fromPO.cat, items: poLines(fromPO).map((l) => ({ n: l.n, q: Math.max(0, r2(num(l.q) - (left[itemKey(l.n)] || 0))) || "", u: l.u, r: l.r })).filter((it) => it.q), note: `Against ${fromPO.no}` }); }
+  const openPOsFor = Object.values(pos).filter((p) => ["open", "part"].includes(poState(p)) || p.id === v.poId);
   const f = (id, l, val, ph = "", type = "text", full) => `<div class="fl" ${full ? 'style="grid-column:1/-1"' : ""}><label for="${id}">${esc(l)}</label><input class="inp" id="${id}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}" ${type === "text" && /Amt|Gst/.test(id) ? 'inputmode="decimal"' : ""}></div>`;
+  payForm.ok = payForm.hint = false;
   openDrawer(v0 ? "Edit vendor bill" : "Add a vendor bill", `<div class="bill-slip"><div class="bs-top"><span>Vendor bill</span><img src="${nayoPic("blueprint")}" alt=""></div>
+    ${openPOsFor.length ? `<div class="fl po-pick"><label for="pPo">Against purchase order</label><select class="inp" id="pPo"><option value="">No PO</option>${openPOsFor.map((p) => `<option value="${esc(p.id)}" ${p.id === v.poId ? "selected" : ""}>${esc(p.no)} · ${esc(p.vendor.name)} · ${lakh(poTotal(p).total - poBilled(p))} left</option>`).join("")}</select></div>` : ""}
     <div class="grid2">${f("pV", "Vendor", v.vendor.name, "Shree Plywood & Hardware", "text", 1)}${f("pPh", "Vendor WhatsApp", v.vendor.phone)}${f("pG", "Vendor GSTIN", v.vendor.gstin, "For GST input credit")}
     ${f("pNo", "Their bill no.", v.no, "SPH/1182")}${f("pD", "Bill date", v.date, "", "date")}
     ${f("pAmt", "Amount incl. GST (₹)", v.amount)}${f("pGst", "GST in it (₹)", v.gst, "Optional")}
@@ -4385,6 +4718,7 @@ function payForm(v0) {
   dl.innerHTML = Object.values(vendors).map((x) => `<option value="${esc(x.name)}"></option>`).join("");
   $("#pV").onchange = () => { const k = vendors[$("#pV").value.trim().toLowerCase()]; if (k) { if (!$("#pPh").value) $("#pPh").value = k.phone || ""; if (!$("#pG").value) $("#pG").value = k.gstin || ""; } };
   $("#pD").onchange = () => { if (!v0) $("#pDue").value = addDays($("#pD").value, 30); };
+  if ($("#pPo")) $("#pPo").onchange = () => { const p = pos[$("#pPo").value]; if (!p) return; $("#pV").value = p.vendor.name; $("#pPh").value = p.vendor.phone || ""; $("#pG").value = p.vendor.gstin || ""; $("#pP").value = p.contractId || ""; $("#pC").value = p.cat; if (!$("#pItems").querySelector(".it-r")) { $("#pItems").innerHTML = poLines(p).map((l) => itemRow({ n: l.n, q: l.q, u: l.u, r: l.r }, v.id)).join(""); } };
   let il = $("#itemList"); if (!il) { il = document.createElement("datalist"); il.id = "itemList"; document.body.appendChild(il); }
   il.innerHTML = Object.keys(rateBook()).map((n) => `<option value="${esc(rateBook()[n].name)}"></option>`).join("");
   $("#pItAdd").onclick = () => { $("#pItems").insertAdjacentHTML("beforeend", itemRow({ n: "", q: "", u: "", r: "" }, v.id)); $("#pItems").lastElementChild.querySelector("[data-in]").focus(); };
@@ -4403,11 +4737,17 @@ function payForm(v0) {
     if (num(v.gst) >= v.amount) return ($("#pMsg").textContent = "GST should be the part of the amount that is tax.");
     const dup = vBills().find((x) => x.id !== v.id && v.no && x.no.toLowerCase() === v.no.toLowerCase() && x.vendor.name.toLowerCase() === v.vendor.name.toLowerCase());
     if (dup) return ($("#pMsg").textContent = `Bill ${v.no} from ${v.vendor.name} is already added.`);
+    v.poId = $("#pPo")?.value || ""; if (!v.poId) delete v.poId;
+    const issues = poCheck(v, pos[v.poId]);
+    if (issues.length && !payForm.ok) { payForm.ok = true; $("#pMsg").innerHTML = `<div class="paywarn"><b>This bill goes past ${esc(pos[v.poId].no)}.</b><span>${issues.map(esc).join("<br>")}</span><span>Check with ${esc(v.vendor.name)} before you pay. Tap Save again to keep it anyway.</span></div>`; $("#pGo").textContent = "Save anyway"; return; }
+    payForm.ok = false; if (issues.length) v.poOver = issues; else delete v.poOver;
+    if (!v.poId && !v0) { const op = Object.values(pos).find((p) => ["open", "part"].includes(poState(p)) && p.vendor.name.toLowerCase() === v.vendor.name.toLowerCase()); if (op && !payForm.hint) { payForm.hint = true; $("#pMsg").innerHTML = `<div class="paywarn"><b>${esc(v.vendor.name)} has ${esc(op.no)} open.</b><span>Pick it under "Against purchase order" to check this bill against it, or tap Save again to save without a PO.</span></div>`; $("#pGo").textContent = "Save without PO"; return; } }
+    payForm.hint = false;
     const k = contracts[v.contractId], before = k ? profitOf(k) : null;
     v.at = v.at || new Date().toISOString();
     await savePay(v); openPay();
     const warn = k && budgetAlert(k, before, v.cat), av = vendorAdvance(v.vendor.name).reduce((s2, x) => s2 + advLeft(x), 0);
-    say(warn || (av > 0.009 && !v0 ? `Saved. ${v.vendor.name} has ${money(av)} of your advance: tap Pay, then Adjust from advance.` : `Bill from ${v.vendor.name} saved.`));
+    if (v.poOver) say(`Saved, flagged against ${pos[v.poId].no}: ${v.poOver[0]}.`); else say(warn || (av > 0.009 && !v0 ? `Saved. ${v.vendor.name} has ${money(av)} of your advance: tap Pay, then Adjust from advance.` : `Bill from ${v.vendor.name} saved.`));
   };
   if ($("#pDel")) { let armed = false; $("#pDel").onclick = async () => { if (!armed) { armed = true; $("#pDel").textContent = "Tap again to delete"; $("#pDel").classList.add("red"); setTimeout(() => { armed = false; if ($("#pDel")) { $("#pDel").textContent = "Delete bill"; $("#pDel").classList.remove("red"); } }, 4000); return; } await delPay(v.id); openPay(); say("Bill deleted."); }; }
 }
@@ -4899,7 +5239,7 @@ function gstFile(label, from, to) {
   }
   sheets[0].rows.splice(10, 0, ["Vendor bills (purchases)", buys.length], ["GST on purchases (input credit, if eligible)", r2(itc)]);
   sheets.push({ name: "Purchases (ITC)", w: [20, 28, 18, 14, 16, 14, 20, 24, 12], rows: [["Vendor GSTIN", "Vendor", "Bill number", "Bill date", "Bill value", "GST in bill", "Category", "Project", "Paid"], ...buys.map((v) => [v.vendor.gstin || "", v.vendor.name, v.no || "", fmtD(v.date), num(v.amount), num(v.gst) || "", v.cat || "", projName(v.contractId), paidOf(v) >= num(v.amount) - 0.009 ? "Yes" : paidOf(v) ? "Part" : "No"])] });
-  return { blob: xlsx(sheets), count: S.n + buys.length + AV.A.length + AV.B.length + cashR.length };
+  return { blob: xlsx(sheets), sheets, count: S.n + buys.length + AV.A.length + AV.B.length + cashR.length };
 }
 $("#bGst").onclick = () => {
   const fy = fyOf(todayStr()), y0 = 2000 + +fy.slice(0, 2), months = [];
@@ -4914,6 +5254,52 @@ $("#bGst").onclick = () => {
   $("#gYear").onclick = () => go(`FY 20${fy}`, months[0].from, todayStr());
 };
 
+// ======================= CA PACK: everything the CA needs for a month, in one Excel file =======================
+const monthsBack = (n) => { const out = [], d = new Date(todayStr().slice(0, 7) + "-15T12:00:00"); for (let i = 0; i < n; i++) { const y = d.getFullYear(), m = d.getMonth(), ym = `${y}-${String(m + 1).padStart(2, "0")}`; out.push({ ym, from: ym + "-01", to: `${ym}-${new Date(y, m + 1, 0).getDate()}`, label: d.toLocaleDateString("en-IN", { month: "long", year: "numeric" }), short: d.toLocaleDateString("en-IN", { month: "short" }) }); d.setMonth(m - 1); } return out; };
+function caPack(m) {
+  const G = gstFile(m.label, m.from, m.to), sheets = G.sheets, inP = (d) => d && d >= m.from && d <= m.to;
+  const R = Object.values(book).filter((r) => r.type === "receipt" && inP(r.paidOn || r.date)).sort((a, b) => (a.paidOn || a.date).localeCompare(b.paidOn || b.date));
+  const VP = vBills().flatMap((v) => (v.pays || []).filter((x) => inP(x.date) && x.mode !== ADJ).map((x) => ({ v, x }))).sort((a, b) => a.x.date.localeCompare(b.x.date));
+  const AD = advances().filter((a) => inP(a.date));
+  const TD = Object.values(book).filter((b) => ["tax", "proforma", "demand"].includes(b.type) && b.status !== "draft" && inP(b.date) && calc(b).tds > 0);
+  const SE = vBills().filter((v) => v.site && inP(v.date));
+  const OW = owed(), TP = toPay();
+  const sum = (a) => r2(a.reduce((x, y) => x + y, 0));
+  sheets[0].rows.unshift(["Nayash Group: monthly pack for the CA", m.label], ["Made on", fmtD(todayStr())], []);
+  sheets[0].rows.push([], ["Money received from clients", sum(R.map((r) => calc(r).total))], ["Paid to vendors (incl. advances)", sum([...VP.map((o) => num(o.x.amt)), ...AD.map((a) => num(a.amount))])], ["TDS deducted by clients", sum(TD.map((b) => calc(b).tds))], ["Site expenses (approved)", sum(SE.map((v) => num(v.amount)))], ["Still to collect from clients (as on today)", sum(OW.map((o) => o.amt))], ["Still to pay vendors (as on today)", sum(TP.map((o) => o.bal))]);
+  sheets.push(
+    { name: "Receipts", w: [14, 18, 26, 26, 20, 16, 20, 14, 14], rows: [["Date", "Receipt no.", "Client", "Project", "Against bill", "Mode", "UTR / ref", "Amount", "Kept as advance"], ...R.map((r) => { const b = book[r.forDoc] || r; return [fmtD(r.paidOn || r.date), r.no, b.client.name || "", b.project || "", book[r.forDoc]?.no || "", isCash(r) ? "Cash" : r.mode || "Bank", r.paidRef || "", calc(r).total, num(r.excess) || ""]; })] },
+    { name: "Vendor payments", w: [14, 26, 20, 16, 24, 18, 14, 18, 14], rows: [["Date", "Vendor", "Vendor GSTIN", "Bill no.", "Project", "Category", "Mode", "UTR / ref", "Amount"], ...VP.map(({ v, x }) => [fmtD(x.date), v.vendor.name, v.vendor.gstin || "", v.no || "", projName(v.contractId), v.cat || "", x.mode, x.ref || "", num(x.amt)]), ...AD.map((a) => [fmtD(a.date), a.vendor.name, a.vendor.gstin || "", "Advance", projName(a.contractId), "", a.mode || "", a.ref || "", num(a.amount)])] },
+    { name: "TDS by clients", w: [20, 14, 26, 18, 14, 14], rows: [["Bill", "Date", "Client", "Client GSTIN", "Bill value", "TDS deducted"], ...TD.map((b) => [b.no, fmtD(b.date), b.client.name || "", b.client.gstin || "", calc(b).total, calc(b).tds])] },
+    { name: "Site expenses", w: [14, 18, 26, 20, 24, 10, 14, 40], rows: [["Date", "Logged by", "Project", "Category", "Paid to", "Mode", "Amount", "Note"], ...SE.map((v) => [fmtD(v.date), v.site.by, projName(v.contractId), v.cat, v.vendor.name, v.pays?.[0]?.mode || "Cash", num(v.amount), v.note || ""])] },
+    { name: "To collect (today)", w: [20, 14, 14, 26, 26, 14, 10], rows: [["Bill", "Date", "Due", "Client", "Project", "Amount due", "Days late"], ...OW.map((o) => [o.b.no, fmtD(o.b.date), o.b.due ? fmtD(o.b.due) : "", o.b.client.name || "", o.b.project || "", r2(o.amt), Math.max(0, o.days)])] },
+    { name: "To pay (today)", w: [26, 16, 14, 14, 24, 14, 10], rows: [["Vendor", "Bill no.", "Date", "Due", "Project", "Balance", "Days late"], ...TP.map((o) => [o.v.vendor.name, o.v.no || "", fmtD(o.v.date), o.v.due ? fmtD(o.v.due) : "", projName(o.v.contractId), o.bal, Math.max(0, o.days)])] });
+  return { blob: xlsx(sheets), n: G.count + R.length + VP.length + AD.length + SE.length, R, VP, TD, SE };
+}
+function openCA(pick) {
+  const M = monthsBack(6), cur = todayStr().slice(0, 7), def = pick || M.find((m) => m.ym < cur)?.ym || M[0].ym, ca = co.ca || {}, sent = co.caSent || {};
+  const m = M.find((x) => x.ym === def), P = caPack(m), G = gstRows(m.from, m.to);
+  openDrawer("CA pack", `<div class="ca-tk"><div class="ca-l"><span>Monthly pack for your CA</span><b>${esc(m.label)}</b><em>${sent[m.ym] ? `Sent ${fmtD(sent[m.ym])}` : "Not sent yet"}</em></div><img src="${nayoPic("stamp-show")}" alt=""></div>
+    <div class="ca-m" role="group" aria-label="Month">${M.slice().reverse().map((x) => `<button type="button" data-ym="${x.ym}" aria-pressed="${x.ym === m.ym}" class="${sent[x.ym] ? "done" : ""}">${x.short}${x.ym === cur ? "<i>so far</i>" : sent[x.ym] ? "<i>sent</i>" : ""}</button>`).join("")}</div>
+    <div class="ca-in"><div><b>${G.sum.n}</b><span>tax invoices</span></div><div><b>${vBills().filter((v) => v.date >= m.from && v.date <= m.to).length}</b><span>vendor bills</span></div><div><b>${P.R.length}</b><span>receipts</span></div><div><b>${P.VP.length}</b><span>vendor payments</span></div><div><b>${P.SE.length}</b><span>site expenses</span></div><div><b>${P.TD.length}</b><span>TDS entries</span></div></div>
+    <p class="sub">One Excel file: GST summary, B2B, B2C, SAC summary, invoices, advances, purchases for input credit, receipts, vendor payments, TDS, site expenses, cash received, and what's still to collect and pay.</p>
+    <div class="grid2"><div class="fl"><label for="caN">CA's name</label><input class="inp" id="caN" value="${esc(ca.name || "")}" placeholder="CA Mehta"></div><div class="fl"><label for="caP">CA's WhatsApp</label><input class="inp" id="caP" inputmode="tel" value="${esc(ca.phone || "")}"></div><div class="fl" style="grid-column:1/-1"><label for="caE">CA's email</label><input class="inp" id="caE" type="email" value="${esc(ca.email || "")}"></div></div>
+    <div class="msg" id="caM"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="caGo">Send ${esc(m.short)} pack${ca.name ? " to " + esc(ca.name.split(" ").slice(0, 2).join(" ")) : ""}</button><button class="btn" type="button" id="caDl">Download</button></div>`);
+  $("#dBody").querySelectorAll("[data-ym]").forEach((b) => (b.onclick = () => { keep(); openCA(b.dataset.ym); }));
+  const keep = () => { const c = { name: $("#caN").value.trim(), phone: $("#caP").value.trim(), email: $("#caE").value.trim() }; if (JSON.stringify(c) !== JSON.stringify(co.ca || {})) { co.ca = c; saveCo(); } };
+  const ph = () => { const d = String($("#caP").value).replace(/\D/g, ""); return d.length === 10 ? "91" + d : d; };
+  const msg = () => `Dear ${$("#caN").value.trim() || "Sir"},\n\nPlease find Nayash Group's accounts pack for ${m.label}: GST (B2B, B2C, SAC, advances, input credit), receipts, vendor payments, TDS and site expenses, all in one Excel file.\n\nRegards,\nNayash Group`;
+  const mark = async () => { co.caSent = { ...(co.caSent || {}), [m.ym]: todayStr() }; await saveCo(); };
+  const name = `Nayash CA pack ${m.label}.xlsx`, file = { name, blob: P.blob };
+  $("#caGo").onclick = async () => { keep(); $("#caM").textContent = "";
+    try { const r = await shareFile(file, msg(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      if (r === "shared") { await mark(); say(`${m.label} pack sent.`); openCA(m.ym); }
+      else if (r === "saved") { await mark(); $("#caM").innerHTML = `File saved. Now attach it: ${ph() ? `<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${ph()}?text=${encodeURIComponent(msg())}">WhatsApp ${esc($("#caN").value.trim() || "the CA")}</a>` : ""}${$("#caE").value.trim() ? ` <a class="btn" href="mailto:${esc($("#caE").value.trim())}?subject=${encodeURIComponent("Nayash Group accounts: " + m.label)}&body=${encodeURIComponent(msg())}">Email</a>` : ""}`; }
+    } catch (e) { pdfErr(e); } };
+  $("#caDl").onclick = async () => { keep(); try { if (await giveFile(name, P.blob)) say("CA pack saved."); } catch (e) { pdfErr(e); } };
+}
+$("#bCa").onclick = () => openCA();
 // --- team side: make, share or switch off a client's link ---
 async function clientLink(k) {
   openDrawer("Client link", `<div class="cl-pass"><img src="${pic("point")}" alt=""><div><div class="k">Billing passbook</div><b>${esc(k.title)}</b><span>${esc(k.client.name || "Client")}</span></div></div>
