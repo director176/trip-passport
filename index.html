@@ -34,17 +34,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
     repeating-linear-gradient(115deg,transparent 0 14px,#ffffff05 14px 15px),
     linear-gradient(180deg,var(--cover2),var(--cover) 40%)}
 .wrap{max-width:520px;margin:0 auto}
-@media (min-width:700px){
-  .wrap{max-width:min(880px,100%)}
-  .tabbar{width:min(calc(100% - 24px),600px)}
-  .stamps{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
-  .visas{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-  .tgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
-  .seals{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
-  .astats{grid-template-columns:repeat(4,1fr);max-width:640px;margin-left:auto;margin-right:auto}
-  .sheet{max-width:640px}
-  .facts{max-width:640px;margin-left:auto;margin-right:auto}
-}
 .gold{background:linear-gradient(100deg,#f6dfa4,#d9b061 35%,#fff0c2 50%,#c99a45 70%,#f0d48f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .typ{font-family:var(--type)}
 
@@ -1361,6 +1350,18 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 .ppx{position:fixed;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:20;width:44px;height:44px;border-radius:50%;border:0;background:#e3c27a;color:#2a1c06;font:700 18px var(--sans);box-shadow:0 6px 14px #0008}
 .pp .flow .bk-idx{margin:0 -14px 6px;padding-right:62px}
 @media (prefers-reduced-motion:reduce){.pp,.gtk{transition:none}}
+/* wide screens (unfolded Duo): kept last so it beats the base grid rules above */
+@media (min-width:700px){
+  .wrap{max-width:min(880px,100%)}
+  .tabbar{width:min(calc(100% - 24px),600px)}
+  .stamps{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .visas{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .tgrid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+  .seals{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .astats{grid-template-columns:repeat(4,1fr);max-width:640px;margin-left:auto;margin-right:auto}
+  .sheet{max-width:640px}
+  .facts{max-width:640px;margin-left:auto;margin-right:auto}
+}
 </style>
 </head>
 <body>
@@ -1775,7 +1776,7 @@ function closeIt(){}
 
 function renderItin(){
   const acts=(Array.isArray(TRIP.acts)?TRIP.acts:[]).filter(a=>a&&a.id&&a.date&&a.t);
-  $("fab2").classList.toggle("hidden",!acts.length);if(!acts.length)return;
+  $("fab2").classList.toggle("hidden",!acts.length);$("ibody").closest(".itcard").classList.toggle("hidden",!acts.length);if(!acts.length){$("tbTripN").classList.add("hidden");return}
   const T=today(),days=[...new Set(acts.map(a=>a.date))].sort();
   const nd=acts.filter(a=>CHECKS[a.id]?.done).length,pct=Math.round(nd/acts.length*100);
   const todo=acts.filter(a=>a.date===T&&!CHECKS[a.id]?.done).length;
