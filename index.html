@@ -1475,7 +1475,7 @@ body.atlasmode .tabbar,body.atlasmode #atlasBtn{display:none!important}
 
   <main class="view" id="v-trip">
     <div class="vh"><span class="k">Passport · Journey</span><h2 class="gold">Trip</h2><span class="s" id="vsTrip"></span></div>
-    <section class="itcard">
+    <section class="itcard hidden" id="itCard">
       <div class="ihead">
         <div class="k">Boarding pass · Itinerary</div>
         <div class="big" id="iBig">Your trip</div>
@@ -1775,7 +1775,7 @@ function closeIt(){}
 
 function renderItin(){
   const acts=(Array.isArray(TRIP.acts)?TRIP.acts:[]).filter(a=>a&&a.id&&a.date&&a.t);
-  $("fab2").classList.toggle("hidden",!acts.length);if(!acts.length)return;
+  $("fab2").classList.toggle("hidden",!acts.length);$("itCard").classList.toggle("hidden",!acts.length);if(!acts.length){$("tbTripN").classList.add("hidden");$("itList").innerHTML="";$("iEnd").innerHTML="";return}
   const T=today(),days=[...new Set(acts.map(a=>a.date))].sort();
   const nd=acts.filter(a=>CHECKS[a.id]?.done).length,pct=Math.round(nd/acts.length*100);
   const todo=acts.filter(a=>a.date===T&&!CHECKS[a.id]?.done).length;
